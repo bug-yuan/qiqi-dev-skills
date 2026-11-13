@@ -40,19 +40,19 @@ var receiptDTO = {
     fromIds: [objectId],
     isPreview: true,
     childrenIds: {                    // 子表行筛选：键名形如 <子表标识>Items
-        csZiBiao11Items: ['XWJQ1060F860024', 'XWJQ1060F860025'],
-        csZiBiao1Items:  ['XWJQ1060F860020', 'XWJQ1060F860021']
+        csSubTableBItems: ['<子表1行ID-1>', '<子表1行ID-2>'],
+        csSubTableAItems:  ['<子表2行ID-1>', '<子表2行ID-2>']
     },
     parameters: {
-        billTypeId: 'E5JGHL501QD0001',      // 单据类型（租户特定，禁照抄）
-        businessTypeId: '0H3L8K501JR0031'   // 业务类型（租户特定，禁照抄）
+        billTypeId: '<单据类型ID>',      // 单据类型（租户特定，禁照抄）
+        businessTypeId: '<业务类型ID>'   // 业务类型（租户特定，禁照抄）
     },
     commonParams: { isPush: true }
 };
 var mappingData = await restapi('baseapp', 'post', '/Projection/transformWithParams', receiptDTO);
 ```
 
-- **`childrenIds` 的键名规则未文档化**（🕳️）：素材件形如 `csZiBiao1Items` / `csZiBiao11Items`，即「子表标识 + `Items`」；**这是观察值，不是产品定义**，换对象须到该对象配置里核对子表 API 名称。
+- **`childrenIds` 的键名规则未文档化**（🕳️）：素材件形如 `csSubTableAItems` / `csSubTableBItems`，即「子表标识 + `Items`」；**这是观察值，不是产品定义**，换对象须到该对象配置里核对子表 API 名称。
 - **官方示例（§8.7）与素材件的差异**（⚠️）：官方 `parameters` 传了 `srcObjectType` / `billIoTypeId` / `billTypeId` / `businessTypeId` / `webEditTemplateId`，素材件只传 `billTypeId` / `businessTypeId`。**哪些必填、缺省行为如何，官方未说明** → 见 `[PL-311]`「未闭环项」。
 - **返回值读取方式存在文档自相矛盾**（⚠️）：SDK 页称 `data` 内再包一层 `{data, errors}`（HTTP 响应体原样透传），但案例文档取的是 `mappingData.data[0]`。**取 `data[0]` 还是 `data.data[0]` 必须按实际返回打印一次再定** → §2 步骤 3。
 
@@ -61,13 +61,13 @@ var mappingData = await restapi('baseapp', 'post', '/Projection/transformWithPar
 ```javascript
 await restapi('<服务名>', 'post', '/Invoice/launchBulk', {
     taskSpecId: 'BatchTaskSpec_submitAwaitTakeEffect',   // 任务规格：提交并等待生效
-    todoCriteria: 'srcObjectType = :srcObjectType and srcObjectId = :srcObjectId and csPiCiHao = :batchNo',
+    todoCriteria: 'srcObjectType = :srcObjectType and srcObjectId = :srcObjectId and <批次号字段> = :batchNo',
     todoBindVars: { srcObjectType: objectType, srcObjectId: objectId, batchNo: batchNo }
 });
 ```
 
 - `todoCriteria` 是**带命名占位符**的条件串，占位符形如 `:name`，取值在 `todoBindVars`；与官方 `batch()` 的 `criteriaStr` + `bindVars` 同一风格（可类比，但**不是同一个函数**）。
-- 条件串里出现 `csPiCiHao`（批次号）—— 属**租户自定义项**，换租户必须换成该租户真实的批次号字段 API 名称。
+- 条件串里出现 `<批次号字段>`（批次号）—— 属**租户自定义项**，换租户必须换成该租户真实的批次号字段 API 名称。
 - 「同步」与「提交并等待生效」的**超时/失败表现未记载**（🕳️）：批量量大时是否会超时、部分失败如何返回 → 见 `[PL-311]`「未闭环项」。
 
 ### 1.3 定时任务 `/ScheduledTask/*`（`batchAdd` / `batchDo` / `asyncBatchDo`）
@@ -123,9 +123,9 @@ await restapi('[appName]', 'post', '/Xxx/batchAdd',   [ { id: '', 字段名: val
 
 ```javascript
 await restapi('cashier', 'post', '/EPayAccountTransJournal/asyncGenArrivalNotice', {
-    billTypeId: 'VFKGHL501QD0011',                              // 单据类型(到账通知)，租户特定
-    billTypeTemplateId: '906d464a-caaa-4c2e-acd1-41de56e652eb', // 模板(默认)
-    createdOrgId: 'K4WUXS50JUD0011',                            // 创建组织
+    billTypeId: '<单据类型ID>',             // 单据类型(到账通知)，租户特定
+    billTypeTemplateId: '<模板ID>',        // 模板(默认)
+    createdOrgId: '<组织ID>',               // 创建组织
     ids: ids,                                                    // 交易流水 ids
     pageId: 'list_AccountTransJournalView_AccountTransJournalView_list_todo',
     summaryType: 'SummarySrcType.all',                           // 摘要，枚举写编码

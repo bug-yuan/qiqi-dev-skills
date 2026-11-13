@@ -4,7 +4,7 @@
 # 文档目录与来源、证据溯源（§11）
 
 > **原始出处**：`智元平台开发说明文档.md` 第 10741–10829 行（全文共 10829 行）。
-> **内容为逐字副本，未作改写。** 引用其中任何契约前，请遵守文中的证据等级标注（⚠️ 文档矛盾 / 🕳️ 文档缺口 / 🔬 待实测 / 📌 租户实测 / 🔒 客开内部文档）。
+> **内容取自上述来源，已作脱敏改写**（客户名称、租户 ID、租户实测的自定义字段/脚本名与记录 ID 均替换为占位或通用名；契约与证据等级未改）。引用其中任何契约前，请遵守文中的证据等级标注（⚠️ 文档矛盾 / 🕳️ 文档缺口 / 🔬 待实测 / 📌 租户实测 / 🔒 客开内部文档）。
 > 定位与排查入口见技能根目录 `SKILL.md`；产品定义请走 `qiqi-product-knowledge`（乐享）。
 
 ---
@@ -59,20 +59,20 @@
 | 来源 | 性质 | 提供的内容 |
 | --- | --- | --- |
 | **客开内部飞书文档**《后端脚本import引用（11月班车上线）》（2025-11-04 修订） | 官方客开口径 | 语法 `@backend/脚本名称`、`const result = xxx();`、**行末必须加分号**、适用场景（预算控制查预算数/执行数） |
-| **2026-10-10 `qiqi` CLI 只读查询（艾拉比租户）** | 租户运行时事实（**编辑器态**） | 真实脚本正文与挂载配置 |
-| **脚本编辑器「调试」运行态（上海测试环境 `TestJsfD`）** | 租户运行时事实（**编译态**） | 编译产物原文：单 `params` 注入、`@backend` 按名内联、多条 import 生效、`TestJsfA/B/C` 三种写法的编译结果、`unapprove` 的存在 |
+| **2026-10-10 `qiqi` CLI 只读查询（租户 A）** | 租户运行时事实（**编辑器态**） | 真实脚本正文与挂载配置 |
+| **脚本编辑器「调试」运行态（测试租户 `TestJsfD`）** | 租户运行时事实（**编译态**） | 编译产物原文：单 `params` 注入、`@backend` 按名内联、多条 import 生效、`TestJsfA/B/C` 三种写法的编译结果、`unapprove` 的存在 |
 
-**艾拉比租户证据（2026-10-10，tenant `HS29K160G6R001H`）**：
+**租户 A 证据（2026-10-10，tenant `<TENANT_ID>`）**：
 
 | 证据 | 查询对象 | 结论 |
 | --- | --- | --- |
-| 脚本定义与正文 | `JsfDefinition`（共 49 条） | 其中 `ReimburseMatchedSubjects`、`CorporateReimburseMatchedSubjects` 的 `content` 正文含 `import matchedSubjectsFunc from '@backend/MatchedSubjects'`；被引用的 `MatchedSubjects` 的 `content` 以 `return async function updateSubjectMapping(...)` 开头。**三者 `content` 中分号计数均为 0**（与飞书文档「行末必须加分号」的要求存在反差，详见 §8.5.1） |
+| 脚本定义与正文 | `JsfDefinition`（共 49 条） | 其中 `ReimburseSubjectSync`、`CorporateReimburseSubjectSync` 的 `content` 正文含 `import subjectSyncFunc from '@backend/SubjectSync'`；被引用的 `SubjectSync` 的 `content` 以 `return async function syncSubjectMapping(...)` 开头。**三者 `content` 中分号计数均为 0**（与飞书文档「行末必须加分号」的要求存在反差，详见 §8.5.1） |
 | 场景枚举 | `JsfDefinition.jsfScenarioTypeId` | 4 个取值：`workflow`（工作流触发）/ `schedule`（定时调度）/ `frontend`（前端调用）/ `preDo`（预审规则） |
 | 类型枚举 | `JsfDefinition.jsfTypeId` | 2 个取值：`front`（前端函数）/ `backend`（后端函数） |
-| 挂载注册 | `JsfProcessRegister`（共 38 条） | `ReimburseMatchedSubjects` → 业务对象 `Reimburse`、触发时机 `ProcVarInjectTime.AS`（提交后）、出错处理 `JsfErrorHandling.rollback`；`CorporateReimburseMatchedSubjects` → `CorporateReimburse`，其余相同 |
+| 挂载注册 | `JsfProcessRegister`（共 38 条） | `ReimburseSubjectSync` → 业务对象 `Reimburse`、触发时机 `ProcVarInjectTime.AS`（提交后）、出错处理 `JsfErrorHandling.rollback`；`CorporateReimburseSubjectSync` → `CorporateReimburse`，其余相同 |
 | 发布状态 | `JsfDefinition.isRelease` | 上述三个脚本均为 `true`（已发布） |
 
-**上海测试环境证据（脚本编辑器调试态，`TestJsfD`）**：
+**测试租户证据（脚本编辑器调试态，`TestJsfD`）**：
 
 | 证据 | 观察点 | 结论 |
 | --- | --- | --- |
@@ -84,8 +84,8 @@
 | 编译产物 | `return 222` 无分号 | **仍通过编译** → ASI 生效，「行末必须加分号」的确切触发条件仍未解释（§10.2 B19） |
 | **被引用脚本源内容**（用户提供） | `TestJsfA`/`B`/`C` 三份源码 | **`return 222` ✅、`function calc(i){...}`（无 return）❌、`return function calc(i){...}` ✅** —— 确立「**有 `return` 才可用**」的边界（§8.5.1 对照表） |
 
-> ⚠️ **边界**：**艾拉比部分**是**单一租户、单一时点**的事实，**不能**推断其他租户是否同样支持 `@backend/`。迁移到新租户时应在该租户先做最小验证（见 §8.5.1 落地建议）。
-> ⚠️ **跨租户对照的口径修正**：本次对**甫瀚**（62 条 JSF）、**福络特**（68 条）的只读查询中**未出现** `import` 公共后端脚本的写法；但**上海测试环境虽同样未在已发布脚本中使用**，其**调试态**已证明该写法**在此租户可用**（`TestJsfD` 三条 import 全部编译成功）。
+> ⚠️ **边界**：**租户 A 部分**是**单一租户、单一时点**的事实，**不能**推断其他租户是否同样支持 `@backend/`。迁移到新租户时应在该租户先做最小验证（见 §8.5.1 落地建议）。
+> ⚠️ **跨租户对照的口径修正**：本次对**租户 B**（62 条 JSF）、**租户 C**（68 条）的只读查询中**未出现** `import` 公共后端脚本的写法；但**测试租户虽同样未在已发布脚本中使用**，其**调试态**已证明该写法**在此租户可用**（`TestJsfD` 三条 import 全部编译成功）。
 > 📌 **「其它租户没这么写」≠「其它租户不支持」**：该能力自 **2025-11** 班车上线，存量租户未使用属正常。判断是否可用应以**目标租户实测**为准。
 
 ---

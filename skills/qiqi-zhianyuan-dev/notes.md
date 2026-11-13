@@ -41,7 +41,7 @@
 
 ### 2.1 只读查询脚本定义与挂载
 
-用 `qiqi-cli` 查询（**只读**）。已证实可用的对象（来源：§11.4，艾拉比租户 2026-10-10）：
+用 `qiqi-cli` 查询（**只读**）。已证实可用的对象（来源：§11.4，租户 A 2026-10-10）：
 
 | 对象 | 用途 | 实测已见 |
 | --- | --- | --- |
@@ -64,7 +64,7 @@
 
 ### 2.3 被引用脚本的「有 `return` 才可用」边界（三种形态对照）
 
-实测（上海测试环境 `TestJsfA/B/C`）：
+实测（测试租户 `TestJsfA/B/C`）：
 
 | 被引用脚本源内容 | 编译后内联形态 | 引用方调用结果 |
 | --- | --- | --- |
@@ -88,49 +88,49 @@
 
 | 名字 | 取自 `ObjectField` 的 | 形态 | 示例 |
 | --- | --- | --- | --- |
-| `name`（长名） | `name` | 前缀 + 记录段 + 平台后缀 | `csDaXiangCd82pss42at01`、`csQiYeCcxdtv642ux01` |
-| `apiName`（短别名） | `apiName` | 人工起的前缀 | `csDaXiang`、`csGuanLianQiYe` |
+| `name`（长名） | `name` | 前缀 + 记录段 + 平台后缀 | `csFieldA<记录段>`、`csFieldB<记录段>` |
+| `apiName`（短别名） | `apiName` | 人工起的前缀 | `csFieldA`、`csFieldB` |
 
 **graphql 查询、级联查询（`a.b.c`）、`update` 更新，两种名字都可用，可混用，且 graphql 返回键跟随请求名（不归一）。** 证据（2026-11-04 实测）：
 
-| 通道 | 请求 `csZhiWu` | 请求 `csZhiWuCd82pth42at01` | 结论 |
+| 通道 | 请求 `csFieldC` | 请求 `csFieldC<记录段>` | 结论 |
 | --- | --- | --- | --- |
-| **graphql（直连只读接口）** | 返回键 `csZhiWu` ✅ | 返回键 `csZhiWuCd82pth42at01` ✅ | **不归一，请求什么返回什么** |
+| **graphql（直连只读接口）** | 返回键 `csFieldC` ✅ | 返回键 `csFieldC<记录段>` ✅ | **不归一，请求什么返回什么** |
 | **qiqi CLI `query list --fields`** | 请求成功，但 rows 里是长名键 | 返回长名键 | **CLI 解析层归一并成长名** |
 
-graphql 侧逐条验证过（2026-11-04，六晟租户）：标量、枚举（`Gender.female`）、引用（`csJiaoSe{ id name }` 级联）、`JsonObject` 图片（`{ images:[…], masterIndex }`）**四类字段、长短名各查一次，返回键均与请求名一致**。
+graphql 侧逐条验证过（2026-11-04，租户 D）：标量、枚举（`Gender.female`）、引用（`csRefField{ id name }` 级联）、`JsonObject` 图片（`{ images:[…], masterIndex }`）**四类字段、长短名各查一次，返回键均与请求名一致**。
 
 | 已发布脚本 | 读（graphql） | 写（`update`） | 结果 |
 | --- | --- | --- | --- |
-| `customerChangeApplicationUpdateCustomerProfile` | 全用**短别名**（`csShangJi`、`csGongShangFenLei`…） | 同一批字段全用**长名**（`csShangJiCd7vbd242at02`…） | 已发布，49 次调用 |
-| `qiyehuixie` | — | 直接用**短别名** `{ id: …, csGuanLianQiYe: curId }` | 已发布，最近 4 次调用**全部 `success`** |
-| `crmyh` | — | 短别名 `{ id: …, csLianXiRenBiaoItems: […] }` | 已发布，2525 次调用 |
+| `脚本A` | 全用**短别名**（`csFieldD`、`csFieldE`…） | 同一批字段全用**长名**（`csFieldD<记录段>`…） | 已发布，49 次调用 |
+| `脚本B` | — | 直接用**短别名** `{ id: …, csFieldB: curId }` | 已发布，最近 4 次调用**全部 `success`** |
+| `脚本C` | — | 短别名 `{ id: …, csSubTableItems: […] }` | 已发布，2525 次调用 |
 
-> 因此**不要断言「只能用长名」或「只能用短别名」**。两种写法都合法，**推荐统一用短别名**（可读性好、与 `apiName` 一致）；`update` 用短别名有 `qiyehuixie`/`crmyh` 两个已发布脚本的成功先例。
+> 因此**不要断言「只能用长名」或「只能用短别名」**。两种写法都合法，**推荐统一用短别名**（可读性好、与 `apiName` 一致）；`update` 用短别名有 `脚本B`/`脚本C` 两个已发布脚本的成功先例。
 >
-> ⚠️ **唯一的坑在 CLI，不在 graphql**：`qiqi query list --fields '["csZhiWu"]'` 请求成功，但 **rows 里的键是长名** `csZhiWuCd82pth42at01`，没有 `csZhiWu`。用 CLI 结果做判断或拼数据时按短名取会**静默拿到 `undefined`**。
+> ⚠️ **唯一的坑在 CLI，不在 graphql**：`qiqi query list --fields '["csFieldC"]'` 请求成功，但 **rows 里的键是长名** `csFieldC<记录段>`，没有 `csFieldC`。用 CLI 结果做判断或拼数据时按短名取会**静默拿到 `undefined`**。
 >
 > - **写后端/前端脚本时不必加双名兜底**：脚本里的 `graphql()` 走的就是不归一的那一层。加一层 `readField(row, 短名, 长名)` 只是零成本防御，不是必需。
 > - **用 CLI 取数或核对时**要留意返回键是长名，别照抄请求名去取值。
 >
-> 📌 实测补充（2026-11-04，六晟）：`apiName` 以 `cs` 开头的字段共 3891 条，`isCustomizedField` **全部为 `true`**（非自定义 0 条）→ 本租户内「`cs` 开头的 `apiName` ＝ 自定义项短别名」成立。**不构成产品保证**，换租户仍以 `ObjectField` 为准，不要靠前缀推断。
+> 📌 实测补充（2026-11-04，租户 D）：`apiName` 以 `cs` 开头的字段共 3891 条，`isCustomizedField` **全部为 `true`**（非自定义 0 条）→ 本租户内「`cs` 开头的 `apiName` ＝ 自定义项短别名」成立。**不构成产品保证**，换租户仍以 `ObjectField` 为准，不要靠前缀推断。
 
 **怎么自己复核这条结论**（推荐，几分钟）：用 `qiqi-graphql` 技能直连只读接口，对同一字段用长短名各查一次，比对返回键：
 
 ```powershell
-$q = '{ PublicContact(firstResult:0, maxResult:2){ id csZhiWu csZhiWuCd82pth42at01 } }'
+$q = '{ PublicContact(firstResult:0, maxResult:2){ id csFieldC csFieldC<记录段> } }'
 $body = @{ query = $q } | ConvertTo-Json -Compress
 Invoke-WebRequest -Uri 'http://<集群域名>/graphql' -Method Post -ContentType 'application/json' `
   -Headers @{ 'Tenant-Id' = '<TID>' } -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing
 ```
 
-返回里会同时出现 `csZhiWu` 与 `csZhiWuCd82pth42at01` 两个键，**各自带值、互不归一** —— 这就是 graphql 层的定论。
+返回里会同时出现 `csFieldC` 与 `csFieldC<记录段>` 两个键，**各自带值、互不归一** —— 这就是 graphql 层的定论。
 
 #### 2.5.2 `JsonObject`（图片）字段不在任何字段清单里
 
 **现象**：`describe fields <ObjectType>` 与 `query list --fields` 都**不返回** `type=JsonObject` 的字段。只查前者写脚本 → 直接漏字段，且**没有任何报错**。
 
-**案例（2026-11-04，六晟）**：联系人变更单的「大象」「飞书」两个图片字段，在 `describe fields` 返回的 119 个字段里**完全不存在**；同样也不在 `query list` 清单里。只有查元数据表才看得到：
+**案例（2026-11-04，租户 D）**：某单据的「图片甲」「图片乙」两个图片字段，在 `describe fields` 返回的 119 个字段里**完全不存在**；同样也不在 `query list` 清单里。只有查元数据表才看得到：
 
 ```powershell
 qiqi query list ObjectField --profile <环境名> `
@@ -139,12 +139,12 @@ qiqi query list ObjectField --profile <环境名> `
 # 只筛图片：再加 --where bizType eq img
 ```
 
-结果：`name=csDaXiangCdbhbh52ae001`、**`apiName=csDaXiang`**、`type=JsonObject`、`bizType=img`。
+结果：`name=csFieldA<记录段>`、**`apiName=csFieldA`**、`type=JsonObject`、`bizType=img`。
 
 **写码口径**：
 
 1. **整块透传，不拆解**。`JsonObject` 的写入值结构**官方零记载**（🕳️；文档只在前端 `FieldType` 表出现 `Image` 组件，后端 `update` 怎么传图片值没有说明）→ 按「从来源读出什么就写什么」处理，不依赖结构定义。
-2. **实测结构**（2026-11-04，六晟租户，图片字段读出值为）：
+2. **实测结构**（2026-11-04，租户 D，图片字段读出值为）：
    ```json
    { "images": [ { "key": "<租户>/2026/11/<uuid>.png", "name": "屏幕截图….png", "size": 38110,
                    "ordinal": 0, "storage": "StorageLocation.s3", "extension": "png",

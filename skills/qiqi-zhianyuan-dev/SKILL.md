@@ -148,13 +148,13 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 
 **每个自定义项都有两个可用名字，且读、写都认，两者可混用；推荐统一用短别名：**
 
-| 名字 | 取自 | 示例（「大象」图片） | 示例（「关联企业」引用） |
+| 名字 | 取自 | 示例（图片字段） | 示例（引用字段） |
 | --- | --- | --- | --- |
-| `name`（长名） | `ObjectField.name`，含平台追加的记录段后缀 | `csDaXiangCd82pss42at01` | `csQiYeCcxdtv642ux01` |
-| `apiName`（短别名） | `ObjectField.apiName` | `csDaXiang` | `csGuanLianQiYe` |
+| `name`（长名） | `ObjectField.name`，含平台追加的记录段后缀 | `csFieldA<记录段>` | `csFieldB<记录段>` |
+| `apiName`（短别名） | `ObjectField.apiName` | `csFieldA` | `csFieldB` |
 
-- **graphql 查询、级联查询（`a.b.c`）、`update` 更新，两种名字都可用，且 graphql 返回键跟随请求名（不归一）。** 实测佐证：`qiyehuixie`（4 次 success）与 `crmyh`（2525 次）的 `update()` 载荷用**短别名**作键；`customerChangeApplicationUpdateCustomerProfile` 用短别名读、长名写。2026-11-04 用 GraphQL 只读接口对同一字段长短名各查一次，返回键与请求名一致（标量／枚举／引用级联／`JsonObject` 四类均验证）。
-- ⚠️ **归一行为只在 `qiqi query list` 的解析层**：请求 `--fields '["csZhiWu"]'` 成功，但 rows 里的键是长名 `csZhiWuCd82pth42at01`。**用 CLI 取数时按短名取值会静默拿到 `undefined`** —— 用 CLI 核对数据时注意；写脚本（走 graphql）不受影响。
+- **graphql 查询、级联查询（`a.b.c`）、`update` 更新，两种名字都可用，且 graphql 返回键跟随请求名（不归一）。** 实测佐证：`脚本B`（4 次 success）与 `脚本C`（2525 次）的 `update()` 载荷用**短别名**作键；`脚本A` 用短别名读、长名写。2026-11-04 用 GraphQL 只读接口对同一字段长短名各查一次，返回键与请求名一致（标量／枚举／引用级联／`JsonObject` 四类均验证）。
+- ⚠️ **归一行为只在 `qiqi query list` 的解析层**：请求 `--fields '["csFieldC"]'` 成功，但 rows 里的键是长名 `csFieldC<记录段>`。**用 CLI 取数时按短名取值会静默拿到 `undefined`** —— 用 CLI 核对数据时注意；写脚本（走 graphql）不受影响。
 - ⚠️ **图片字段（`bizType=img`、`type=JsonObject`）不出现在 `describe fields`，也不出现在 `query list` 字段清单里** —— 只查这两个接口会**静默漏字段**。必须查元数据表：
 
 ```powershell

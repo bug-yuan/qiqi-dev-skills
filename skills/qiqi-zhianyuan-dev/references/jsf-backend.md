@@ -4,7 +4,7 @@
 # JSF 后端函数完整参考（§8，含 §8.5.1 @backend/ 实测结论）
 
 > **原始出处**：`智元平台开发说明文档.md` 第 4996–7842 行（全文共 10829 行）。
-> **内容为逐字副本，未作改写。** 引用其中任何契约前，请遵守文中的证据等级标注（⚠️ 文档矛盾 / 🕳️ 文档缺口 / 🔬 待实测 / 📌 租户实测 / 🔒 客开内部文档）。
+> **内容取自上述来源，已作脱敏改写**（客户名称、租户 ID、租户实测的自定义字段/脚本名与记录 ID 均替换为占位或通用名；契约与证据等级未改）。引用其中任何契约前，请遵守文中的证据等级标注（⚠️ 文档矛盾 / 🕳️ 文档缺口 / 🔬 待实测 / 📌 租户实测 / 🔒 客开内部文档）。
 > 定位与排查入口见技能根目录 `SKILL.md`；产品定义请走 `qiqi-product-knowledge`（乐享）。
 
 ---
@@ -110,7 +110,7 @@ return util.keys(variables);
 | 来源 | 性质 | 内容 |
 | --- | --- | --- |
 | **客开内部飞书文档**《后端脚本import引用（11月班车上线）》（2025-11-04 修订） | **官方客开口径** | 语法 `import xxx from '@backend/脚本名称'`；`const result = xxx();` 拿到返回值；**引用后代码格式校验更严，行结束必须加分号** |
-| **艾拉比租户脚本实测**（2026-10-10 只读查询） | 租户运行时事实 | 真实脚本 `MatchedSubjects` / `ReimburseMatchedSubjects` / `CorporateReimburseMatchedSubjects` 的完整写法与挂载配置 |
+| **租户 A 脚本实测**（2026-10-10 只读查询） | 租户运行时事实 | 真实脚本 `SubjectSync` / `ReimburseSubjectSync` / `CorporateReimburseSubjectSync` 的完整写法与挂载配置 |
 
 > 📌 **本能力属「客开内部知晓、未进公开文档」**。企企官方在线文档并非记载了全部功能，部分能力仅在客开人员内部文档中说明（另有若干未声明的 `restapi` 同属此类）。
 
@@ -122,8 +122,8 @@ return util.keys(variables);
 
 **凡用了 `@backend/` 引用的脚本，按官方要求语句行末必须写分号。** 这与普通后端脚本（不强制分号）的书写习惯不同，是迁移老脚本时最容易踩的坑。
 
-> 🔬 **一个需要留意的实测反差**：艾拉比那两个引用方脚本的**原文里一个分号都没有**（`semicolon count = 0`），但它们**已发布且已注册到单据流程上**（`isRelease = true`、`ProcVarInjectTime.AS`）。这可能意味着：① 该格式校验是**较晚**才加严的（本条能力标注「11月班车上线」，而这两个脚本记录较新）；② 或分号缺失只在**特定写法/特定解析路径**下才报错。
-> **又一处佐证**：上海测试环境 `TestJsfD` 的编译产物中，`return 222`（**无分号**）**通过了编译**，说明 **ASI 仍然生效**（§8.5.1「编译与运行机制」）。
+> 🔬 **一个需要留意的实测反差**：租户 A 那两个引用方脚本的**原文里一个分号都没有**（`semicolon count = 0`），但它们**已发布且已注册到单据流程上**（`isRelease = true`、`ProcVarInjectTime.AS`）。这可能意味着：① 该格式校验是**较晚**才加严的（本条能力标注「11月班车上线」，而这两个脚本记录较新）；② 或分号缺失只在**特定写法/特定解析路径**下才报错。
+> **又一处佐证**：测试租户 `TestJsfD` 的编译产物中，`return 222`（**无分号**）**通过了编译**，说明 **ASI 仍然生效**（§8.5.1「编译与运行机制」）。
 > **结论：按官方要求写分号（成本为零），但看到「存量脚本没写分号也能跑」时不必困惑。** 本文档上方示例代码因此按**分号补齐**的形式排版，便于直接照抄。
 
 **语法（官方飞书文档给出）**
@@ -134,20 +134,20 @@ import xxx from '@backend/脚本名称'
 const result = xxx(); // 拿到脚本返回值
 ```
 
-**真实案例（艾拉比，三个脚本构成最小闭环）**：
+**真实案例（租户 A，三个脚本构成最小闭环）**：
 
 | 角色 | 脚本名 | 类型 / 应用场景 | 关键内容 |
 | --- | --- | --- | --- |
-| **被引用的公共脚本** | `MatchedSubjects` | 后端函数；应用场景「定时调度」（`JsfScenarioType.schedule`） | 函数体以 `return async function updateSubjectMapping(objectType, objectId) { ... }` 开头，内部用 `graphql` 查中间科目对照表、再用 `update` 批量回填「科目对照」字段 |
-| **引用方 A** | `ReimburseMatchedSubjects` | 后端函数；应用场景「工作流触发」（`JsfScenarioType.workflow`） | 见下方代码 |
-| **引用方 B** | `CorporateReimburseMatchedSubjects` | 后端函数；应用场景「工作流触发」 | 与 A 同构，差别仅在注释里演示的是 `CorporateReimburse` |
+| **被引用的公共脚本** | `SubjectSync` | 后端函数；应用场景「定时调度」（`JsfScenarioType.schedule`） | 函数体以 `return async function syncSubjectMapping(objectType, objectId) { ... }` 开头，内部用 `graphql` 查中间对照表、再用 `update` 批量回填「对照」字段 |
+| **引用方 A** | `ReimburseSubjectSync` | 后端函数；应用场景「工作流触发」（`JsfScenarioType.workflow`） | 见下方代码 |
+| **引用方 B** | `CorporateReimburseSubjectSync` | 后端函数；应用场景「工作流触发」 | 与 A 同构，差别仅在注释里演示的是 `CorporateReimburse` |
 
 引用方脚本正文（**原文照录，注意原文无分号**）：
 
 ```javascript
-import matchedSubjectsFunc from '@backend/MatchedSubjects'
+import subjectSyncFunc from '@backend/SubjectSync'
 
-const res = await matchedSubjectsFunc(objectType, objectId)
+const res = await subjectSyncFunc(objectType, objectId)
 if (res.status != 'success') {
     return { status: 'error', message: JSON.stringify(res) }
 }
@@ -158,33 +158,33 @@ console.log('执行完成')
 > 对照**按官方要求加分号**后的版本（推荐照此书写）：
 >
 > ```javascript
-> import matchedSubjectsFunc from '@backend/MatchedSubjects';
+> import subjectSyncFunc from '@backend/SubjectSync';
 >
-> const res = await matchedSubjectsFunc(objectType, objectId);
+> const res = await subjectSyncFunc(objectType, objectId);
 > if (res.status != 'success') {
 >     return { status: 'error', message: JSON.stringify(res) };
 > }
 > console.log('执行完成');
 > ```
 >
-> `CorporateReimburseMatchedSubjects` 的差别只在错误分支写成 `return { status: 'error', message: res.message }`。
+> `CorporateReimburseSubjectSync` 的差别只在错误分支写成 `return { status: 'error', message: res.message }`。
 
 **要点提炼**：
 
 | # | 要点 | 说明 |
 | --- | --- | --- |
 | 1 | **引用路径前缀是 `@backend/`**，不是 `@qiqi/` | `@qiqi/*` 引用的是**平台内置模块**；`@backend/*` 引用的是**本租户的公共后端脚本** |
-| 2 | **`@backend/` 后面跟「脚本名称」** | 飞书文档写作 `@backend/脚本名称`；实测中该值即公共后端脚本的**函数名称**（本例 `MatchedSubjects`），**不是**函数标题、也**不是**记录 ID |
-| 3 | **默认导入即拿到被引用脚本导出的函数** | `import matchedSubjectsFunc from '@backend/MatchedSubjects'` → `matchedSubjectsFunc` 就是被引用脚本 `return` 出来的函数，可直接 `await` |
+| 2 | **`@backend/` 后面跟「脚本名称」** | 飞书文档写作 `@backend/脚本名称`；实测中该值即公共后端脚本的**函数名称**（本例 `SubjectSync`），**不是**函数标题、也**不是**记录 ID |
+| 3 | **默认导入即拿到被引用脚本导出的函数** | `import subjectSyncFunc from '@backend/SubjectSync'` → `subjectSyncFunc` 就是被引用脚本 `return` 出来的函数，可直接 `await` |
 | 4 | ⚠️ **按官方要求行末加分号** | 官方明确提示「引用后对代码格式要求更校验」。**实测存在无分号仍可发布的存量脚本**（见上方反差说明），但新写脚本建议按要求加分号 |
 | 5 | **被引用脚本必须 `return` 出东西** | ⚠️ 准确表述是「**有 `return`**」，不是「必须返回函数」。两种都可用：`return <函数>` → 别名即该函数；`return <值>` → 别名是零参包装函数。**只有声明、无 `return`（如 `function calc(i){...}`）会编译静默通过但运行时取不到值**（忽略返回值则不生效；取其属性则抛 `TypeError`）—— 实测 `TestJsfB`，见「编译与运行机制」 |
 | 6 | **`import` 放在脚本最前面** | 与内置模块 import 的既有前提一致：*「当脚本以 `import` 开头时」*（§8.5）。实测样例中引用方脚本**第一行**就是 `import` |
 | 7 | **引用方仍是普通后端脚本** | 引用方自己也是「函数名称 + 应用场景 + 发布」的后端函数，可正常挂到工作流/定时任务上（本例两个引用方都是 `JsfScenarioType.workflow`，并被注册到 `Reimburse` / `CorporateReimburse` 单据的**提交后（`ProcVarInjectTime.AS`）**时机） |
-| 8 | **被引用脚本不必依附某个单据** | 本例 `MatchedSubjects` 的应用场景是「定时调度」而非某个单据的流程节点，说明它作为**模块**被调用时不依赖自身场景；运行时所需的 `objectType`/`objectId` 由**引用方**传入 |
+| 8 | **被引用脚本不必依附某个单据** | 本例 `SubjectSync` 的应用场景是「定时调度」而非某个单据的流程节点，说明它作为**模块**被调用时不依赖自身场景；运行时所需的 `objectType`/`objectId` 由**引用方**传入 |
 | 9 | **错误传播要自己写** | 被引用函数返回的是普通对象（本例 `{status, message}`），**平台不会替你拦截**。引用方必须自己判 `res.status != 'success'` 并 `return { status: 'error', ... }` 才能阻断流程 |
 | 10 | **发布仍然生效于两者** | 被引用脚本与引用方脚本都要**已发布**（`isRelease = true`）；被引用脚本改了但没发布，引用方跑的还是旧版本 |
 
-**🔬 编译与运行机制（实测：脚本编辑器「调试」运行态，上海测试环境）**
+**🔬 编译与运行机制（实测：脚本编辑器「调试」运行态，测试租户）**
 
 在智元平台脚本编辑器的**调试**模式下，可以看到平台把源码编译后的**实际形态**。这是回答「`@backend/` 到底怎么解析」最直接的证据 —— 比编辑器源码和 `qiqi` 查询都更接近真相。
 
@@ -302,9 +302,9 @@ debugger
 
 ```javascript
 import math from '@qiqi/math'
-import matchedSubjectsFunc from '@backend/MatchedSubjects'
+import subjectSyncFunc from '@backend/SubjectSync'
 
-const res = await matchedSubjectsFunc(objectType, objectId)
+const res = await subjectSyncFunc(objectType, objectId)
 // …
 ```
 
@@ -700,7 +700,7 @@ return util.keys(variables);
 #### 7.4 引用公共后端脚本：`@backend/<脚本名>`（在线文档未记载；见客开内部飞书文档）
 
 > ⚠️ **本节不是 openapi.77hub.com 在线文档的内容。** 官方在线 jsf-dev 页只文档化了 `@qiqi/*`（内置模块）的 import 方式，**通篇没有 `@backend` 字样**（已于 jsf 在线文档全集检索确认零命中）。
-> 但**客开内部飞书文档有**：**《后端脚本import引用（11月班车上线）》（2025-11-04 修订）**，原文要点为「通过封装成一个公共的脚本方法，在其他地方可以进行引用执行，以此避免书写大量重复的脚本」，并明确「**脚本引用后会对代码格式要求更校验，比如行结束时一定要加上分号**」。语法与真实案例另经艾拉比租户脚本只读核查（见 §8.5.1 / §11.4）。
+> 但**客开内部飞书文档有**：**《后端脚本import引用（11月班车上线）》（2025-11-04 修订）**，原文要点为「通过封装成一个公共的脚本方法，在其他地方可以进行引用执行，以此避免书写大量重复的脚本」，并明确「**脚本引用后会对代码格式要求更校验，比如行结束时一定要加上分号**」。语法与真实案例另经租户 A 脚本只读核查（见 §8.5.1 / §11.4）。
 
 **语法（官方飞书文档）**
 
@@ -713,29 +713,29 @@ const result = xxx(); // 拿到脚本返回值
 | 项 | 取值 | 说明 |
 | --- | --- | --- |
 | 路径前缀 | `@backend/` | 引用**本租户的公共后端脚本**；与引用平台内置模块的 `@qiqi/` 是两套前缀 |
-| 路径主体 | 脚本名称 | 飞书文档写作「脚本名称」；实测中即该公共脚本的**函数名称**（如 `MatchedSubjects`），不是函数标题、不是记录 ID |
-| 导入形式（实测） | **默认导入** | `import matchedSubjectsFunc from '@backend/MatchedSubjects'` |
+| 路径主体 | 脚本名称 | 飞书文档写作「脚本名称」；实测中即该公共脚本的**函数名称**（如 `SubjectSync`），不是函数标题、不是记录 ID |
+| 导入形式（实测） | **默认导入** | `import subjectSyncFunc from '@backend/SubjectSync'` |
 | 导入形式（未证实） | 具名导入 / 相对路径 | **未找到任何依据，不要臆造** |
 | ⚠️ 代码格式 | **行结束必须加分号** | 飞书文档明确提示；在线文档未提。实测存量脚本存在无分号情形（见 §8.5.1） |
 | 位置约束 | 脚本最前面 | 与内置模块 import 的既有前提一致：「当脚本以 import 开头时」(docs__jsf-dev.md:22) |
 
-**被引用脚本的形态**（艾拉比 `MatchedSubjects`，函数体开头）
+**被引用脚本的形态**（租户 A `SubjectSync`，函数体开头）
 
 ```javascript
-return async function updateSubjectMapping(objectType, objectId) {
-    // 查中间科目对照表 → 批量 update 回写「科目对照」字段
+return async function syncSubjectMapping(objectType, objectId) {
+    // 查中间对照表 → 批量 update 回写「对照」字段
     // …
-    return { status: 'success', message: `${objectType}科目对照更新完成，共更新${totalUpdated}条明细` };
+    return { status: 'success', message: `${objectType}对照更新完成，共更新${totalUpdated}条明细` };
 }
 ```
 
 要点：**被引用脚本要 `return` 出东西**（此处 `return` 的是函数）；其内部照常使用 Backend SDK（本例用了 `graphql` 与 `update`）。
-**引用方脚本**（艾拉比 `ReimburseMatchedSubjects`，应用场景 `JsfScenarioType.workflow`，**原文照录，注意原文无分号**）
+**引用方脚本**（租户 A `ReimburseSubjectSync`，应用场景 `JsfScenarioType.workflow`，**原文照录，注意原文无分号**）
 
 ```javascript
-import matchedSubjectsFunc from '@backend/MatchedSubjects'
+import subjectSyncFunc from '@backend/SubjectSync'
 
-const res = await matchedSubjectsFunc(objectType, objectId)
+const res = await subjectSyncFunc(objectType, objectId)
 if (res.status != 'success') {
     return { status: 'error', message: JSON.stringify(res) }
 }
@@ -745,8 +745,8 @@ if (res.status != 'success') {
 
 | 引用方脚本 | 注册业务对象 | 触发时机 | 出错处理 |
 | --- | --- | --- | --- |
-| `ReimburseMatchedSubjects` | `Reimburse` | `ProcVarInjectTime.AS`（提交后） | `JsfErrorHandling.rollback` |
-| `CorporateReimburseMatchedSubjects` | `CorporateReimburse` | `ProcVarInjectTime.AS`（提交后） | `JsfErrorHandling.rollback` |
+| `ReimburseSubjectSync` | `Reimburse` | `ProcVarInjectTime.AS`（提交后） | `JsfErrorHandling.rollback` |
+| `CorporateReimburseSubjectSync` | `CorporateReimburse` | `ProcVarInjectTime.AS`（提交后） | `JsfErrorHandling.rollback` |
 
 **与官方来源的关系**
 
@@ -884,7 +884,7 @@ create(objectType: string, data: object, asAdmin: boolean, headers: Map<string, 
 	"code": null,
 	"message": null,
 	"description": null,
-	"data": "NEP8HV515KG0008",
+	"data": "<记录ID>",
 	"args": null
 }
 ```
@@ -943,7 +943,7 @@ update(objectType: string, data: object, asAdmin: boolean, headers: Map<string, 
 
 > `objectType` 的「字段说明」列在原文中确实写作「新增对象名」——`update` 与 `remove` 两节均沿用了 create 的描述文字。这是**原文的复制粘贴痕迹**，本文照录并在此标注。
 
-**返回值示例**（`update('Role', {id: 'NEP8HV515KG0008', code: '001', name: 'manager2'})`）(来源: docs__jsf__backend-sdk.md:211-227)：
+**返回值示例**（`update('Role', {id: '<记录ID>', code: '001', name: 'manager2'})`）(来源: docs__jsf__backend-sdk.md:211-227)：
 
 ```json
 {
@@ -990,7 +990,7 @@ remove(objectType: string, id: string, asAdmin: boolean, headers: Map<string, st
 | `asAdmin` | 以管理员权限运行 | `boolean` | - | 如果不指定或者为 `false`，表示以当前用户身份执行 |
 | `headers` | 附加请求头 | `Map<string,string>` | - | 目前支持 `Ignore-Warn=true`，表示忽略警告错误 |
 
-**成功返回值示例**（`remove('Role','NEP8HV515KG0008')`）(来源: docs__jsf__backend-sdk.md:242-258)：
+**成功返回值示例**（`remove('Role','<记录ID>')`）(来源: docs__jsf__backend-sdk.md:242-258)：
 
 ```json
 {
@@ -1010,11 +1010,11 @@ remove(objectType: string, id: string, asAdmin: boolean, headers: Map<string, st
 	"status": "error",
 	"code": "0100",
 	"message": "对象不存在或已被删除",
-	"description": "entity Role not found: NEP8HV515KG0008",
+	"description": "entity Role not found: <记录ID>",
 	"data": null,
 	"args": {
 		"objectType": "Role",
-		"objectId": "NEP8HV515KG0008"
+		"objectId": "<记录ID>"
 	}
 }
 ```
@@ -1250,7 +1250,7 @@ change(objectType: string, data: object, headers: Map<string, string>): Promise<
 
 > **注意：`change` 的函数签名没有 `asAdmin` 参数**（对比 create/update/remove 都有）。这是文档明确写出的签名差异。
 
-**成功返回值示例**（`change('CsZiDingYiBianGengDan01', {id: 'NEP8HV515KG0008', code: '001', name: 'manager2'})`）(来源: docs__jsf__backend-sdk.md:451-467)：
+**成功返回值示例**（`change('CsZiDingYiBianGengDan01', {id: '<记录ID>', code: '001', name: 'manager2'})`）(来源: docs__jsf__backend-sdk.md:451-467)：
 
 ```json
 {
@@ -1258,7 +1258,7 @@ change(objectType: string, data: object, headers: Map<string, string>): Promise<
 	"code":null,
 	"message":null,
 	"description":null,
-	"data":"SXTF6662XC500EH", // 新增的变更单id
+	"data":"<变更单ID>", // 新增的变更单id
 	"args":null
 }
 ```
@@ -1302,7 +1302,7 @@ batch(objectType: string, execUserId: string, criteriaStr: string, bindVars: Rec
 调用：
 
 ```javascript
-batch("CsZiDingYiBianGengDan01", "GK63GT50E7U0032", "billFullStatus=:billStatusTest", { billStatusTest: "BillStatus.draft" }, 1, "testJsfDSL", "测试一下", null)
+batch("CsZiDingYiBianGengDan01", "<单据ID>", "billFullStatus=:billStatusTest", { billStatusTest: "BillStatus.draft" }, 1, "testJsfDSL", "测试一下", null)
 ```
 
 返回：
@@ -1313,18 +1313,18 @@ batch("CsZiDingYiBianGengDan01", "GK63GT50E7U0032", "billFullStatus=:billStatusT
 	"code":null,
 	"message":null,
 	"description":null,
-	"data":"J1SF6662XC5007X", // 用于查询异步任务的执行情况
+	"data":"<异步任务ID>", // 用于查询异步任务的执行情况
 	"args":null
 }
 ```
 
 **查询异步任务执行情况（GQL）**(来源: docs__jsf__backend-sdk.md:524-558)：
 
-> 可以根据返回的 `J1SF6662XC5007X` 使用 GQL 查看异步任务的执行情况
+> 可以根据返回的 `<异步任务ID>` 使用 GQL 查看异步任务的执行情况
 
 ```graphql
 {
-	JsfBatch(criteriaStr:"id='J1SF6662XC5007X'") {
+	JsfBatch(criteriaStr:"id='<异步任务ID>'") {
 		id
 		backlogNbr // 按criteriaStr查询出的符合条件的记录总数
 		asyncTaskId
@@ -2768,7 +2768,7 @@ async function sheZhiKuCun() {
 | 函数形态 | 主页面模板为 `function ${funcName}(userContext, objectType, objectId, variables)`；前端调用示例为 `return async function (id) {...}` / `return async function (fName, param) {...}`。**两种形态并存，文档未说明适用边界。** |
 | `qiqi` 在参数表中但不在签名中 | docs__jsf-dev.md:44 vs :58，**未说明** |
 
-> 📌 **实测补充（部分解答）**：上海测试环境 `TestJsfD` 的**调试运行态编译产物**显示，平台实际用的是**第三种、也是真正落地的形态**：
+> 📌 **实测补充（部分解答）**：测试租户 `TestJsfD` 的**调试运行态编译产物**显示，平台实际用的是**第三种、也是真正落地的形态**：
 > ```javascript
 > return async function makeBackGeneratFun(params) {
 >   const { userContext, objectType, objectId, query, create, update, remove,
@@ -2791,7 +2791,7 @@ async function sheZhiKuCun() {
 | `variables` 中 `type` 的取值枚举 | **仅给出 `String` 示例**，其余未说明 |
 | `data` 在 `update`/`remove` 成功时为空串 `""` | 与 `create` 返回 ID 不同，文档仅通过示例体现，**未在参数表中说明** |
 
-> 📌 **实测补充（上海测试环境 `TestJsfD` 调试运行态）**：平台实际以**单个 `params` 对象**注入上下文，包装函数为 `makeBackGeneratFun(params)`，内部用解构取出 `{ userContext, objectType, objectId, query, create, update, remove, unapprove, graphql, emailTo, change, batch, qiqi, restapi }`。这与官方模板 `function ${funcName}(userContext, objectType, objectId, variables)` **形态不同**（见 §14.2），且解构列表里含**未声明的 `unapprove`**（见 §14.4 末条）。
+> 📌 **实测补充（测试租户 `TestJsfD` 调试运行态）**：平台实际以**单个 `params` 对象**注入上下文，包装函数为 `makeBackGeneratFun(params)`，内部用解构取出 `{ userContext, objectType, objectId, query, create, update, remove, unapprove, graphql, emailTo, change, batch, qiqi, restapi }`。这与官方模板 `function ${funcName}(userContext, objectType, objectId, variables)` **形态不同**（见 §14.2），且解构列表里含**未声明的 `unapprove`**（见 §14.4 末条）。
 
 #### 14.4 Backend SDK 的缺口
 
@@ -2832,10 +2832,10 @@ async function sheZhiKuCun() {
 | 单次执行超时时间的具体数值 | **未说明**（仅 `batch` 提到存在超时） |
 | 运行时的内存/并发限额 | **未说明**（`docs__case_doc__current_limiting.md`、`docs__case_doc__time_out.md` 存在，但本文未展开） |
 | `console.log` 的输出去处 | 示例中大量使用 `console.log`，**文档未说明其输出与返回值 `logs` 字段的关系** |
-| `import` 模式下的模块解析规则 | **部分解答**：实测（上海测试环境 `TestJsfD`）证明**支持连续多行 `import`**，且 `@backend/X` 是**编译期按名内联**（把被引用脚本函数体搬进引用方），不是运行时模块加载。**仍未说明**：`import` 是否必须位于文件开头、是否支持混排语句 |
+| `import` 模式下的模块解析规则 | **部分解答**：实测（测试租户 `TestJsfD`）证明**支持连续多行 `import`**，且 `@backend/X` 是**编译期按名内联**（把被引用脚本函数体搬进引用方），不是运行时模块加载。**仍未说明**：`import` 是否必须位于文件开头、是否支持混排语句 |
 | `@backend/` 的模块解析规则 | **部分解答**：编译期按名内联；**别名可自取**（与脚本名不必一致）；**可一次 import 多个**。**仍未证实**：具名导入（`import { fn } from '@backend/X'`）、相对/绝对路径、大小写敏感性、多级引用（A→B→C）、改名后的报错形态 |
 
-> 📌 **`import` 的实测补充**：关于「是否支持多行 import / 是否必须位于文件开头」，艾拉比租户的脚本给出了**一条实例证据**——引用方脚本的**第一行**就是 `import`，且 `import` 之后紧跟 `await` 顶层语句（§8.5.1）。**但这是单点样例，不足以判定「必须位于第一行」是硬约束**；写脚本时仍按「`import` 全部集中在脚本最前面」执行最稳妥。
+> 📌 **`import` 的实测补充**：关于「是否支持多行 import / 是否必须位于文件开头」，租户 A 的脚本给出了**一条实例证据**——引用方脚本的**第一行**就是 `import`，且 `import` 之后紧跟 `await` 顶层语句（§8.5.1）。**但这是单点样例，不足以判定「必须位于第一行」是硬约束**；写脚本时仍按「`import` 全部集中在脚本最前面」执行最稳妥。
 
 ---
 
