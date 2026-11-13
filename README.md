@@ -22,9 +22,17 @@
 
 | 前置技能 | 在哪 | 为什么必须 |
 | --- | --- | --- |
-| `qiqi-product-knowledge` | `bug-yuan/qiqi-product-knowledge` | 两个技能查产品定义（字段类型、预置规则、哪期上线）都路由到它 |
+| `qiqi-product-knowledge` | `bug-yuan/qiqi-skills` | 两个技能查产品定义（字段类型、预置规则、哪期上线）都路由到它 |
 | `qiqi-cli` | gitee `qiqihub/cli-skills` | 租户事实（是否开通、字段真实 API 名、脚本实际内容）只能实测 |
 | `qiqi-business-foundations` | gitee `qiqihub/cli-skills` | 业务口径兜底，`qiqi-cli` 的问题常需要它一起看 |
+
+> ⚠️ 该仓原名为 `bug-yuan/qiqi-product-knowledge`，现为 `bug-yuan/qiqi-skills`，且**同仓还装了
+> `qiqi-graphql`**。所以装它时必须用 `-s qiqi-product-knowledge` 点名，否则会连 `qiqi-graphql`
+> 一起装进来（那个还要连公司 VPN 才能用）。**技能名没变，变的只是仓库路径。**
+>
+> ```bash
+> npx --yes skills@latest add bug-yuan/qiqi-skills -g -a universal -s qiqi-product-knowledge -y
+> ```
 
 ## 安装
 
@@ -114,7 +122,7 @@ qiqi-dev-skills/
 无需构建或校验命令。自查三点：`SKILL.md` 的路由表与 `references/` 实际文件一一对应；
 两份交付文档的编号承接按 `check-rules.md` 核对；改动已推送（未推送 = 别人装到旧版）。
 
-## 与 product-knowledge 的关系
+## 与 `qiqi-product-knowledge` 的关系
 
 | 问题 | 去哪 |
 | --- | --- |
@@ -124,5 +132,5 @@ qiqi-dev-skills/
 
 冲突裁决：**实测 > 客开内部文档 > 在线文档 + 知识库（取发布日期较晚者）**。
 
-两个仓**独立演进**：`product-knowledge` 跟乐享迭代，本仓跟官方文档版本。跨仓引用只走
+两个仓**独立演进**：`qiqi-product-knowledge`（仓 `bug-yuan/qiqi-skills`）跟乐享迭代，本仓跟官方文档版本。跨仓引用只走
 「乐享条目码 + 内联标题」和「技能名」，不写相对路径，所以任何一边独立升级都不会断链。
