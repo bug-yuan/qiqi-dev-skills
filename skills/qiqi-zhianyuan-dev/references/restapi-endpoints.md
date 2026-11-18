@@ -15,14 +15,14 @@
 
 | 要什么 | 去哪 |
 | --- | --- |
-| 有哪些端点、`appName` 填什么、哪些高危 / 需白名单 | **`[PL-311]`**（8 条清单 + 读表须知 + 未闭环项） |
+| 有哪些端点、`appName` 填什么、哪些高危 / 需白名单 | **`[PL-311]`**（端点清单 + 读表须知 + 未闭环项；条数以该页为准，不在本文件写死） |
 | 端点之上的**完整请求载荷**（照抄即用） | **本文件 §1** |
 | 签名 `restapi(appName, method, url, data, asAdmin, headers)` | 《智元平台开发说明文档》§8.7 / `references/jsf-backend.md` |
 | 拿到新环境怎么验、失败按什么顺序判定 | **本文件 §2** |
 
 **三条硬边界**（与 `[PL-311]` 同口径）：
 
-1. **素材样例不是官方端点目录。** 官方只说明了 `restapi` 的签名，**从未给出可用的 `appName` / `url` 清单**，表内 8 个端点中 5 个在官方文档零命中。
+1. **素材样例不是官方端点目录。** 官方只说明了 `restapi` 的签名，**从未给出可用的 `appName` / `url` 清单**；`[PL-311]` 现有端点里多数在官方文档零命中（逐条以该页证据列为准）。
 2. **升级不保证兼容。** 内部接口官方未承诺兼容，平台升级后应回归验证。
 3. **租户特定 ID 一律不得跨租户照抄。** `billTypeId` / `businessTypeId` / `taskDefId` / `jsfDefinitionId` / `createdOrgId` / `billTypeTemplateId` 均属某租户的记录 ID，换租户必须重新取（取法见 §2）。
 
@@ -135,6 +135,31 @@ await restapi('cashier', 'post', '/EPayAccountTransJournal/asyncGenArrivalNotice
 
 - 函数名带 `async` 前缀 → 属**异步触发**，但「如何查生成结果/进度」🕳️ 未记载 → 见 `[PL-311]`「未闭环项」。
 - `pageId` 是**列表方案/页面标识**，从产品界面可观察到；`billTypeTemplateId` 是模板记录 ID，租户特定。
+
+### 1.6 查询联行号 `/EpayOpeningBank/searchBanks`（`identity`，get）
+
+```javascript
+// 模糊检索：name 传名称片段即可，不必全称
+// 实测「工商银行海淀」命中「中国工商银行股份有限公司北京海淀支行营业部」
+// 与「中国工商银行股份有限公司北京海淀西区支行营业室」两条
+await restapi('identity', 'get', '/EpayOpeningBank/searchBanks', {
+    name: '工商银行海淀',
+    pageSize: 200,
+    pageNo: 0
+}, true);
+
+// res.data 直接是数组，可多行；元素主要字段：
+// id / code（联行号，12 位）/ name（支行全称）
+// epayBankCode（银行简称编码，示例 ICBC）/ epayBankId（电子支付银行档案 ID）/ bankId（开户银行档案 ID）
+// isHeadOffice（是否总行）/ isDeleted（是否停用）/ dataVersion / createdTime / modifiedTime（epoch 毫秒）
+```
+
+- `name` **支持模糊（包含）匹配**，片段位于名称中部也命中（`工商银行海淀` 命中名称中间的「北京海淀」），**不必传全称**。
+- **一次检索可能返回多条不同支行** → 取用前须按业务再筛（比对名称、`epayBankCode` 或 `code`），不能默认 `data[0]` 就是目标支行。
+- **返回层级无争议**：`data` 直接是数组，无需按 §1.1 生单映射那样纠结是否再包一层。
+- 第 5 参 `true` 即 `asAdmin`（按 §8.7 签名对位）。改为 `false` 是否仍可用未验证。
+- 🕳️ `pageNo` 基数（示例传 0 返回 2 条，不足以区分 0 基与 1 基）、`pageSize` 上限、响应无 total 字段时如何翻页、多命中排序规则、模糊粒度（字面包含／分词／拼音／简繁归一）均未记载 → 见 `[PL-311]`「未闭环项」。
+- 数据源是预置档案 `[PL-029]` 全国支行联行号库；该档案由平台预置并定期更新，**不自建、不改写**。
 
 ---
 

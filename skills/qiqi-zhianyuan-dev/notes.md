@@ -167,7 +167,7 @@ qiqi query list ObjectField --profile <环境名> `
 
 1. **内容时效**：切片来自源文档，源文档的在线文档抓取时点为 **2026-10-10 前后**；产品侧内容覆盖至 2026-09-14。若某 API 在更晚版本变更，本技能不会反映。
 2. **§10.2 B 级缺口无法通过本技能消除**：这些是官方文档本身未说明的内容（如 `where.criteria` 结构被截断、`RowNode.editFlag` 枚举不全）。**禁止臆造**，只能实测或向客开确认。
-3. **`unapprove` 仍是空白**：语义未知（§10.2 B18）。**未声明的 `restapi` 已补录**：乐享 `[PL-311]` 于 2026-11-04 收录 8 条端点与 `appName`（另有 `task/ForceDeleteTask`、`ResourcePlan`、`Currency/rates`、`ProjectTask start`/`finish` 等本技能未展开的端点）。**清单以 `[PL-311]` 为准**，本技能只保留请求载荷与自查顺序（`references/restapi-endpoints.md`）。
+3. **`unapprove` 仍是空白**：语义未知（§10.2 B18）。**未声明的 `restapi` 已补录**：乐享 `[PL-311]` 自 2026-11-04 起收录端点与 `appName`，此后持续增补（另有 `task/ForceDeleteTask`、`ResourcePlan`、`Currency/rates`、`ProjectTask start`/`finish` 等本技能未展开的端点）。**条数与清单以 `[PL-311]` 当前页为准，本文件不写死**；本技能只保留请求载荷与自查顺序（`references/restapi-endpoints.md`）。
 4. **示例代码本身可能有错**：§10.3 C4 记录了多处示例自身语法错误（缺逗号、未声明变量、`wdith` 拼写、非法枚举值等）。复制示例前先按 §A 级冲突核对。
 
 ---
