@@ -17,7 +17,7 @@ qiqi-zhianyuan-dev/
 │  ├─ form-api.md            §5        Form API（表单前端脚本）
 │  ├─ list-api.md            §6        List API（列表前端脚本）
 │  ├─ global-api.md          §7        Global API `qiqi.*`
-│  ├─ jsf-backend.md         §8        JSF 后端函数（含 §8.5.1 @backend/）
+│  ├─ jsf-backend.md         §8        JSF 后端函数（含 §8.5.1 @backend/、§8.6.1 聚合查询 group by）
 │  ├─ vpage-builder.md       §9        VPage API 与 qiqi.builder
 │  ├─ risk-control.md        §10       A/B/C 级缺口 + 交付前检查清单
 │  ├─ sources.md             §11       来源与证据溯源

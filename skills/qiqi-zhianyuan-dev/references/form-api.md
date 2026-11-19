@@ -1,5 +1,6 @@
 <!-- provenance: verbatim slice of 智元平台开发说明文档.md [748-1943] sha256:49542a390d91 -->
 <!-- 一次性抽取快照；本仓不含生成器，正文可直接编辑修订。 -->
+<!-- 已在切片之外新增：§5.6 类型表中 AggregateParams 的缺口标注与指向 §8.6.1 的分组查询路径。 -->
 
 # Form API 完整参考（表单前端脚本，§5）
 
@@ -142,7 +143,7 @@ field.required = true;
 | `FindParams` | 查询参数 |
 | `IFindWhereParams` | 过滤条件（结构化） |
 | `IFindOperatorValue` | 操作符 + 值 |
-| `AggregateParams` | 聚合参数 |
+| `AggregateParams` | 聚合参数（🕳️ **只有名字，官方无字段定义**。前端 `aggregate()` 示例只出现 `sum` + `where` 单值汇总；**数据库层 `group by` / `having` 不在前端 API 里**，要用 `graphql()` + `AggregateQueryList`，见 `jsf-backend.md` §8.6.1） |
 
 **过滤的三种 `where` 写法**：
 1. **结构化** —— 用 `IFindWhereParams` / `IFindOperatorValue` 组装。

@@ -169,6 +169,7 @@ qiqi query list ObjectField --profile <环境名> `
 2. **§10.2 B 级缺口无法通过本技能消除**：这些是官方文档本身未说明的内容（如 `where.criteria` 结构被截断、`RowNode.editFlag` 枚举不全）。**禁止臆造**，只能实测或向客开确认。
 3. **`unapprove` 仍是空白**：语义未知（§10.2 B18）。**未声明的 `restapi` 已补录**：乐享 `[PL-311]` 自 2026-11-04 起收录端点与 `appName`，此后持续增补（另有 `task/ForceDeleteTask`、`ResourcePlan`、`Currency/rates`、`ProjectTask start`/`finish` 等本技能未展开的端点）。**条数与清单以 `[PL-311]` 当前页为准，本文件不写死**；本技能只保留请求载荷与自查顺序（`references/restapi-endpoints.md`）。
 4. **示例代码本身可能有错**：§10.3 C4 记录了多处示例自身语法错误（缺逗号、未声明变量、`wdith` 拼写、非法枚举值等）。复制示例前先按 §A 级冲突核对。
+5. **聚合查询（group by）只有租户实测口径**：`AggregateQueryList` / `havingStr` / `isGroup` 官方零记载（§10.2 B20），§8.6.1 的内容来自客开内部 wiki 校正 + 单一租户实测（2026-11-18）。**`maxResult` 硬上限、`havingStr` 运算符全集、聚合是否走数据权限未验证**；换租户前先按 §8.6.1 的最小样例复核。
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: qiqi-zhianyuan-dev
-description: 在企企智元平台（低代码扩展平台）上编写前端脚本（Form / List / VPage / qiqi.builder）与后端脚本（JSF）、或排查脚本不生效/报错/行为不符时使用。提供能力选型决策树、脚本挂载点与入口点、API 契约查询路由、官方文档自相矛盾（A 级冲突）清单、常见陷阱与交付前检查清单。涉及产品定义（字段类型、预置规则、迭代）转 qiqi-product-knowledge；涉及当前租户是否开通、脚本实际内容与编译产物转 qiqi-cli 实测。  
+description: 在企企智元平台（低代码扩展平台）上编写前端脚本（Form / List / VPage / qiqi.builder）与后端脚本（JSF）、或排查脚本不生效/报错/行为不符时使用。提供能力选型决策树、脚本挂载点与入口点、API 契约查询路由、官方文档自相矛盾（A 级冲突）清单、常见陷阱与交付前检查清单。需要写 GraphQL 聚合/分组查询（AggregateQueryList、aggr(expr, isGroup)、havingStr）时也查本技能 §8.6.1。涉及产品定义（字段类型、预置规则、迭代）转 qiqi-product-knowledge；涉及当前租户是否开通、脚本实际内容与编译产物转 qiqi-cli 实测。  
 ---
 
 # 智元平台脚本开发与排查
@@ -31,6 +31,7 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 | 表单前端脚本：默认值、联动、动态过滤、提交前校验                                                                                          | `references/form-api.md`                                 |
 | 列表前端脚本：工具栏按钮、行按钮、批量动作                                                                                             | `references/list-api.md` ＋ `references/global-api.md`    |
 | 后端脚本：生效后联动、弃审拦截、调外部接口、发邮件                                                                                         | `references/jsf-backend.md`                              |
+| **要按维度分组统计**（`AggregateQueryList` / `group by` / `having`，后端 `graphql()` 或列表 `PageContext.graphql()`）                    | `references/jsf-backend.md` §8.6.1                       |
 | **脚本里要调内部 REST 接口**（生单映射、批量提交/弃审/删除/新增/修改、定时任务、到账通知）                                                                    | 先查 `[PL-311]` 拿端点清单与红线 → 再读 `references/restapi-endpoints.md` §1 载荷 |
 | 自定义页面 / 动态表单弹窗                                                                                                    | `references/vpage-builder.md`                            |
 | 全局工具：`qiqi.ui` / `qiqi.util` / `qiqi.dayjs` / `qiqi.math` / `qiqi.format` / `qiqi.sdk` / `qiqi.http` / `qiqi.jsf` | `references/global-api.md`                               |
@@ -127,7 +128,7 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 | A11 | 「取价控制」类命令参数形态（对象 vs 裸布尔/裸函数）                                                                                 | 🔬 实测                              |
 | A12 | `isCombinedMode`（JSF 邮件）：知识库记载 vs 在线 JSF 文档零命中                                                               | 以实际系统为准                            |
 
-## 高频陷阱（Top，完整 24 条见 `references/methodology.md` §4.6）
+## 高频陷阱（Top；1–24 的完整版见 `references/methodology.md` §4.6，25–29 为技能内补充的实测项）
 
 | #  | 陷阱                                                                                                                          |
 | -- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -143,6 +144,7 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 | 26 | **自定义项有 `name`（长名）与 `apiName`（短别名）两个名字**，写码时不确认用哪个 → 见下节；两个都可用，**推荐统一用短别名** |
 | 27 | **把 `restapi` 的素材样例当成官方契约**：`appName`/`url` 清单官方**从未给出**，8 个已知端点里 5 个在官方文档**零命中**；且样例里混着**租户特定 ID**（`billTypeId`/`taskDefId`/`jsfDefinitionId`）与**占位符**（`[appName]`/`[ObjectType]`），照抄即失败 → 清单见 `[PL-311]`、载荷见 `references/restapi-endpoints.md` |
 | 28 | **异步 `restapi` 当成同步用**：`asyncBatchDo`、`asyncGenArrivalNotice` 类调用**没有**官方进度回查说明；不判 `status`、不等结果就继续下一步 → 见 `[PL-311]`「异步接口的结果回查」+ `references/restapi-endpoints.md` §2 |
+| 29 | **`AggregateQueryList` 照普通查询的习惯用**：① 分组列忘写 `isGroup: true` → 报错（系统/自定义对象两种报错形态完全不同）；② **不写 `maxResult` 会返回全部分组**（实测一次返回 97790 组），不是默认约 10 条 → 见 §8.6.1 |
 
 ### 自定义项的「两个名字」与 `JsonObject` 字段（📌 租户实测，务必先读）
 
@@ -192,6 +194,7 @@ qiqi query list ObjectField --profile <环境名> `
 | **`restapi` 返回 `status:'success'` 但取不到数据** | ⚠️ 返回层级有文档冲突（`data[0]` vs `data.data[0]`） | `references/restapi-endpoints.md` §1.1 + `[PL-311]`「生单映射的返回层级」；先打日志再判 |
 | **字段清单里少了某个字段**（尤其图片） | 查 `ObjectField` 元数据表（`describe fields` 漏 `JsonObject`，见 §高频陷阱 25） | `notes.md` §2.5 |
 | 想确认真实编译产物 / 实际上下文注入    | **必须实测**：`qiqi-cli` 只读查询 + 脚本编辑器「调试」态               | 见 `notes.md` §实测路径                                               |
+| **聚合/分组查询报错或结果对不上** | ① 分组列是否都带 `isGroup: true` ② 是否漏写 `maxResult`（会返回全部分组） | `references/jsf-backend.md` §8.6.1；NULL 成组 vs 元组漏行见该节「分组键为 NULL」 |
 
 ## 引用规范
 

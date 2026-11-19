@@ -1,5 +1,6 @@
 <!-- provenance: verbatim slice of 智元平台开发说明文档.md [1944-3254] sha256:37f4cda19e04 -->
 <!-- 一次性抽取快照；本仓不含生成器，正文可直接编辑修订。 -->
+<!-- 已在切片之外新增：§5.4 `graphql(gql)` 示例下方关于 AggregateQueryOne（单值计数）与 AggregateQueryList（分组）区别的指向说明。 -->
 
 # List API 完整参考（列表前端脚本，§6）
 
@@ -897,6 +898,8 @@ thisApp.listOnTableLoaded = async (ctx) => {
 > `isDesending` 是原文拼写（正确拼写应为 `isDescending`），GraphQL 参数名按原文保留。**文档未说明**正式参数名。
 
 **列表 `PageContext` 的方法清单**：`List API__List API Reference__Context__Page Context.md` 页面**仅文档化了 `graphql(gql)` 一个方法**。`getActionBar()`、`getToolBar()`、`getPassParams()` **未在列表 Page Context 页出现**（它们出现在表单版 Page Context 页）。列表页的 `PageContext` 是否也支持这些方法，**文档未说明**。
+
+> 📌 上例里的 `AggregateQueryOne` 只做**单值计数**（`aggr(expr:"count(*)")`，不带 `isGroup`）。要在这条 `graphql()` 里做**分组统计 / `having` 过滤**，改用 `AggregateQueryList` + `aggr(expr, isGroup: true)`，写法与坑见 `jsf-backend.md` §8.6.1（⚠️ 尤其：**不写 `maxResult` 会返回全部分组**）。
 
 ---
 

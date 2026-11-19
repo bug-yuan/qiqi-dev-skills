@@ -1,5 +1,6 @@
 <!-- provenance: verbatim slice of 智元平台开发说明文档.md [10741-10829] sha256:29af0b94f972 -->
 <!-- 一次性抽取快照；本仓不含生成器，正文可直接编辑修订。 -->
+<!-- 已在切片之外新增：§11.1 末尾的《浏览器Gql查询》来源行、§11.5「聚合查询的来源与校正记录」。新增段不属上述源文档行区间。 -->
 
 # 文档目录与来源、证据溯源（§11）
 
@@ -28,6 +29,7 @@
 | qiqi.dayjs 与 qiqi.math（后端） | `https://openapi.77hub.com/doc-v2/docs/jsf/date-math` | §8.7 |
 | 更新日志 | `http://front.openapi.77hub.com/client/docs/summary/change-log` | — |
 | **后端脚本 `import` 导入引用**（**客开内部**飞书文档） | `https://my.feishu.cn/wiki/YmJHwNbEwisJt2kjIVUcG7uZnSh` | §2.11.1 / §8.5.1 / §8.9·7.4 |
+| **浏览器Gql查询**（**客开内部**飞书文档，含 `AggregateQueryList` 分组语法） | `https://my.feishu.cn/wiki/wikcnoFmM8e9wsqmDQJkMTZHxKc` | §8.6.1 |
 
 > 📌 **关于该飞书 wiki 链接**：标题为**《后端脚本import引用（11月班车上线）》**，2025-11-04 修订，属**企企客开内部文档**（该 wiki 空间为「企企智元平台案例」）。**需飞书登录**，自动化抓取会被重定向到 `accounts.feishu.cn` 登录页；本文档的相关内容依据**用户提供的该文档截图**录入。
 >
@@ -87,6 +89,26 @@
 > ⚠️ **边界**：**租户 A 部分**是**单一租户、单一时点**的事实，**不能**推断其他租户是否同样支持 `@backend/`。迁移到新租户时应在该租户先做最小验证（见 §8.5.1 落地建议）。
 > ⚠️ **跨租户对照的口径修正**：本次对**租户 B**（62 条 JSF）、**租户 C**（68 条）的只读查询中**未出现** `import` 公共后端脚本的写法；但**测试租户虽同样未在已发布脚本中使用**，其**调试态**已证明该写法**在此租户可用**（`TestJsfD` 三条 import 全部编译成功）。
 > 📌 **「其它租户没这么写」≠「其它租户不支持」**：该能力自 **2025-11** 班车上线，存量租户未使用属正常。判断是否可用应以**目标租户实测**为准。
+
+### 11.5 聚合查询（§8.6.1）的来源与校正记录
+
+| 来源 | 性质 | 提供的内容 |
+| --- | --- | --- |
+| **客开内部飞书文档《浏览器Gql查询》**（2026-10-20 修订，`node_token` `wikcnoFmM8e9wsqmDQJkMTZHxKc`，所在 wiki 空间「企企智元平台案例」） | 官方客开口径（🔒） | `AggregateQueryList` 根字段、`aggr(expr, isGroup)` 分组写法、级联分组 `a.b.c`、`Entities` / `LayerEntityFields` / `bindVars` 等用法 |
+| **2026-11-18 租户 B 只读实测**（`graphql` 直连，集群 `graphql.cn-northwest-4.77hub.com`） | 租户运行时事实（📌） | `havingStr` 的存在与基本运算符、**不传 `maxResult` 返回全部分组**（实测 97790 组）、`firstResult` 分页、`isGroup` 缺省的两种报错形态、分组键 NULL 单独成组、`isDeleted` 口径、`count(distinct)`、别名不支持中文、BigDecimal 零值 `0E-8`、`entity not found` / `invalid field` 报错形态 |
+| **2026-11-18 `qiqi query list` / CSV 全量对照** | 租户运行时事实（📌） | 元组 `(a,b) in (select ...)` 遇 NULL 静默漏行（194 → 加 `coalesce` 后 196 行），与子查询被注入 `is_deleted = false` 的行为 |
+
+**对该源文档的三处校正**（§8.6.1 已按实测改写）：
+
+| # | 原文 | 问题 | 处理 |
+| --- | --- | --- | --- |
+| 1 | 「Gql查询排序sorts使用」示例把 `sorts` 写进了 `criteriaStr` 字符串内部 | 原样执行报 `Invalid Syntax`（📌 实测） | 改为 `sorts` 作为根字段的独立参数 |
+| 2 | 两个 group by 示例均不写 `maxResult` | **不写 `maxResult` 返回全部分组**（实测 97790 组一次全返），照抄会拖垮生产查询 | 单列「分页」小节并标 ⚠️ |
+| 3 | 示例混用客户真实对象/字段与租户特定 ID（`jsfDefinition` 名、`AsyncTask` ID、若干 `cs*` 字段） | 换租户即失效（📌 在租户 B 实测：脚本名与任务 ID 均查不到）；且属客户资料，不宜入技能 | 示例改用系统对象（`Project` / `Voucher` / `AccountingBook`）与 `<对象名>` 占位 |
+
+> ⚠️ **边界**：上表实测均为**单一租户、单一时点**的事实。`maxResult` 硬上限、`havingStr` 运算符全集、聚合是否走数据权限，**均未验证**（§10.2 B20）。换租户前应先按 §8.6.1 的最小样例复核一次。
+
+**产品知识库侧重合点**：乐享 `[PL-306] 后端脚本客开实践参考（API 速查）`（entry_id `1c8585d6166f4d80a07b9b2fdad6673b`）的「graphql 与聚合」条原本只有一句「`AggregateQueryList` 聚合查询（分组汇总）」。2026-11-19 已在其后补一行指针（指向本节所列 wiki，并标注该文 `sorts` 示例有误），并在该条「来源文档」节补入该 wiki 链接；记录见 `[GOV-05]` C-040。**按一事实一落点，乐享只留指针，写法正文仍以 §8.6.1 为准。**
 
 ---
 

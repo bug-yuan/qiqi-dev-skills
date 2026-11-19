@@ -1,7 +1,8 @@
 <!-- provenance: verbatim slice of 智元平台开发说明文档.md [4996-7842] sha256:b48f042a2e78 -->
 <!-- 一次性抽取快照；本仓不含生成器，正文可直接编辑修订。 -->
+<!-- 已在切片之外新增：§8.5.1（@backend/ 实测）、§8.6.1（聚合查询 AggregateQueryList，2026-11-18 实测校正）。新增段不属上述源文档行区间。 -->
 
-# JSF 后端函数完整参考（§8，含 §8.5.1 @backend/ 实测结论）
+# JSF 后端函数完整参考（§8，含 §8.5.1 @backend/ 实测结论、§8.6.1 聚合查询）
 
 > **原始出处**：`智元平台开发说明文档.md` 第 4996–7842 行（全文共 10829 行）。
 > **内容取自上述来源，已作脱敏改写**（客户名称、租户 ID、租户实测的自定义字段/脚本名与记录 ID 均替换为占位或通用名；契约与证据等级未改）。引用其中任何契约前，请遵守文中的证据等级标注（⚠️ 文档矛盾 / 🕳️ 文档缺口 / 🔬 待实测 / 📌 租户实测 / 🔒 客开内部文档）。
@@ -332,6 +333,8 @@ const res = await subjectSyncFunc(objectType, objectId)
 | `batch` | 批处理 |
 
 > ⚠️ **但实际可用函数不止 9 个**：实测编译产物（`TestJsfD` 调试态）的解构列表中含 **`unapprove`**，官方文档**零记载**。另注：`qiqi` 也在该列表中，属内置模块集合（非 Backend SDK）。详见 §14.4 与 §10.2 B18。
+>
+> 📌 `graphql()` 的 gql 里可用 `AggregateQueryList` / `AggregateQueryOne` 做分组汇总（group by），写法见 §8.6.1。
 
 **典型用法（官方示例 a）**：收款单检查 —— 收款部门为 `'AA'` 且收款金额 > 100 时打回。
 
@@ -1085,6 +1088,138 @@ const result = await graphql(`{
 ```
 
 > 可见 GQL 字段参数支持 `criteriaStr`，且其中可写 `order by <字段> desc`，状态枚举形如 `BillStatus.effective`。**这些细节在 `docs__jsf__backend-sdk.md` 中并未文档化**，属于案例文档的用法示例。
+
+#### 8.6.1 聚合查询 `AggregateQueryList`（group by）
+
+(来源：🔒 客开内部 wiki《浏览器Gql查询》「Gql group by 聚合查询」`https://my.feishu.cn/wiki/wikcnoFmM8e9wsqmDQJkMTZHxKc`；**该文示例经 2026-11-18 租户实测校正**，下文全部结论均以实测为准，官方在线文档零记载 —— 见 §10.2 B20)
+
+> 📍 产品知识库侧的入口在乐享 `[PL-306] 后端脚本客开实践参考（API 速查）` 的「graphql 与聚合」条（entry_id `1c8585d6166f4d80a07b9b2fdad6673b`），那里只有一行指针，**正文以本节为准**（2026-11-19 已同步补入该指针，见 `[GOV-05]` C-040）。
+
+`graphql()` 的 gql 里可以并列 `AggregateQueryList` / `AggregateQueryOne` 两个根字段做分组汇总。二者参数集相同，仅返回形状不同：`AggregateQueryList` 返回数组、`AggregateQueryOne` 返回单个对象（**即使带 `isGroup` 也只返回 1 行**，📌 实测）。聚合的写法是：**分组列与度量列全部走 `aggr()`**。
+
+##### 参数
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `entity` | Y | 对象名（= ObjectType）。写错报 `entity not found: <名>`，📌 实测 |
+| `criteriaStr` | - | 同普通查询，用**存储列名**；📌 实测也可用 `criteria` 结构化对象与 `bindVars` 命名参数 |
+| `havingStr` | - | 分组后过滤，见下 |
+| `sorts` | - | `[{name, isDesending}]`；`name` 可用**别名**或**原始字段名**（📌 两者均实测可用）。⚠️ 它是**根字段的独立参数**，不能写进 `criteriaStr` 字符串里 |
+| `firstResult` / `maxResult` | - | 分页；**语义与普通查询不同，见「分页」** |
+
+> 其余根字段参数（`distinct` / `actionId` / `context*` 等）与普通查询同源，未逐一实测。
+
+##### 分组与度量
+
+```graphql
+{
+  AggregateQueryList(entity: "<对象名>", criteriaStr: "isDeleted = false", maxResult: 500) {
+    k1: aggr(expr: "accountingBookId", isGroup: true)           # 分组列：必须 isGroup: true
+    k2: aggr(expr: "voucherSync.targetBookId", isGroup: true)   # 分组列可为级联字段 a.b.c
+    cnt: aggr(expr: "count(*)")                                 # 度量列
+    amt: aggr(expr: "sum(originAmount)")
+    c1: aggr(expr: "count(distinct subjectId)")
+    c2: aggr(expr: "sum(case when amount > 0 then 1 else 0 end)")
+  }
+}
+```
+
+- 度量支持：`count(*)` / `count(<字段>)` / `count(distinct <字段>)` / `sum()` / `max()` / `min()` / `avg()`，以及 `case when` 条件表达式（📌 均实测可用）。
+- 分组键可直接写 SQL 表达式，如 `aggr(expr: "to_char_cn(createdTime, 'YYYY')", isGroup: true)`、`substring(businessDate::text, 1, 4)`（📌 实测可用）—— 按年/月分组靠这个。
+- ⚠️ **`isGroup: true` 不能省**。省掉后报错形态按对象类型不同，两种报错看起来毫无关联（📌 均实测）：
+  - 系统对象：`Validation error of type FieldUndefined: Field '<字段>' in type 'AggregateQuerySchemaType' is undefined`
+  - 自定义对象：`column "m.customized_fields" must appear in the GROUP BY clause or be used in an aggregate function`
+- ⚠️ 聚合里**不能混 `exprField`**（`Field 'exprField' in type 'AggregateQuerySchemaType' is undefined`），也不能直接选非 `aggr` 的普通列。
+- ⚠️ **别和 `qiqi.util.groupBy(collection, iteratee)` 混淆**：那是把**已取回内存的数组**在 JS 里分组（lodash 风格，见 §9.24 / `global-api.md`）。用它的前提是你已经把全表拉进内存 —— 十万级数据不可行。要在数据库层分组就用本节写法。
+
+##### `havingStr`（分组后过滤）
+
+```graphql
+{ AggregateQueryList(entity: "<对象名>", havingStr: "count(*) > 1", maxResult: 500) { ... } }
+```
+
+- 📌 实测可用：`count(*) > n`、`>=`、`=`、`count(*) > 1 and count(*) < 4`、`sum(<字段>) > 0`。
+- 📌 **也可直接用查询别名**：`havingStr: "cnt > 1"`（别名 `cnt: aggr(expr:"count(*)")`）同样生效 —— 可读性更好，推荐。
+- 无匹配分组时返回 `[]`，不是报错。
+- 🕳️ 未测：`in` / `like` / `between` / `isnull` 等运算符、子查询。
+
+##### 分页：与普通查询相反
+
+⚠️ **不传 `maxResult` 时返回「全部分组」，不是默认约 10 条**（📌 实测：某对象按单字段分组 97790 组，不传 `maxResult` 一次全部返回）。这一点与普通对象查询「不传 `maxResult` 约 10 条」的行为**完全相反**，照普通查询的习惯写会拉回巨量数据。
+
+- 显式 `maxResult` 生效（`maxResult: 10000` → 恰好 10000 行）。
+- `firstResult` 偏移生效，可翻到尾部（`firstResult: 97000` 有数据）。
+- 🕳️ 未探到硬上限：实测 `maxResult: 200000` 未截断（97790 组全返回），平台是否存在上限未知。
+- 判断拉完：本页条数 < `maxResult` 即到底（同普通查询）。
+
+##### 分组键为 NULL 时单独成组
+
+📌 实测：`Project` 按 `ownerUserId` 分组，`ownerUserId` 为空的行聚成**一整组**返回（`ownerUserId` 键缺省、`cnt` 为实际行数）。
+
+> ⚠️ 这与 `criteriaStr` 里元组 `(a, b) in (select ...)` 的行为**方向相反** —— 元组比较遇 NULL 永不相等、静默漏行；而聚合分组把 NULL 归为一组。同一份数据用两种写法核对会得到不同结论，排查时注意。
+
+##### 已删除行
+
+📌 实测：**不传 `criteriaStr` 时聚合自动排除已删除行**（与普通查询一致）。要统计已删除行必须显式写 `criteriaStr: "isDeleted = true"`。反过来，若在自定义对象上发现聚合结果与明细条数对不上，先检查是不是漏了 `isDeleted` 口径。
+
+> ⚠️ 另注平台对 `criteriaStr` **子查询**的处理：平台会自动给子查询注入 `is_deleted = false`（📌 实测），要查含已删除口径必须在子查询里显式写 `where isDeleted = true`。
+
+##### 返回结构与数值类型
+
+- `AggregateQueryList` → `[{ 别名: 值, ... }]`；`AggregateQueryOne` → `{ 别名: 值, ... }`。在 `graphql()` 里分别取 `result.data.AggregateQueryList` / `result.data.AggregateQueryOne`。
+- ⚠️ **别名不支持中文**（`{ 件数: aggr(...) }` → `Invalid Syntax`），只能用英文字母/数字/下划线。
+- ⚠️ **BigDecimal 聚合结果为零时返回科学计数法 `0E-8`**，不是 `0`（📌 实测 `sum(exchangeRate)`）。脚本里直接比较或传给 `qiqi.math` 前需转换。
+- 📌 金额型 `sum()` 返回正常十进制（实测 `579166998.26`），未观测精度丢失。
+- 字段名写错报 `invalid field '<x>' (xId in metadata)`，**报错本身会给出正确列名**（📌 实测）—— 排查时先看报错。
+
+##### 与 `AggregateQueryOne` 的选择
+
+- 只要一个总数（不带分组）→ `AggregateQueryOne`，直接取 `.data.AggregateQueryOne.别名`，不必取数组首元素。
+- 要分组明细 → `AggregateQueryList`。
+- `AggregateQueryOne` **带 `isGroup` 只返回 1 行**（📌 实测），不要用它取分组。
+
+##### 在 JSF 里调用（完整片段）
+
+```javascript
+const result = await graphql(`{
+  AggregateQueryList(
+    entity: "VoucherSyncItem"
+    havingStr: "cnt > 1"
+    sorts: [{ name: "cnt", isDesending: true }]
+    maxResult: 500
+  ) {
+    srcId: aggr(expr: "coalesce(sourceVoucherId, '')", isGroup: true)
+    tgtBookId: aggr(expr: "coalesce(targetBookId, '')", isGroup: true)
+    cnt: aggr(expr: "count(*)")
+  }
+}`, false);
+
+if (result.status !== 'success') {
+  return { status: 'error', message: result.description };
+}
+const groups = result.data.AggregateQueryList;   // 数组；无匹配时为 []
+```
+
+> ⚠️ 上面 `VoucherSyncItem` / `sourceVoucherId` / `targetBookId` 均为**占位名**，实际写码时换成目标对象与字段的存储列名（写错会报 `invalid field '<x>' (xId in metadata)`，报错里会给出正确列名）。
+>
+> ⚠️ 分组键要自己判重时**建议两侧都 `coalesce`**：`coalesce(x, '')` 能让 NULL 与空串归到同一组，避免「同一业务键被拆成两组」或下游 `in` 比对漏行（📌 实测：元组 `(a,b) in (select ...)` 里 NULL 永不相等，加 `coalesce` 后行数由 194 变为 196，与全量基准一致；当时作用于**文本列**）。🔬 非文本列（uuid / 数值 / 日期）的兜底值未实测，须与列类型匹配。
+
+**典型用法：找重复组合 + 再取明细**
+
+```javascript
+// 1) 先分组找出重复的业务键
+//    havingStr 用别名 cnt，比 count(*) > 1 可读
+// 2) 再用明细查询把这些键的行拉回来
+const keys = groups.map(g => g.srcId);   // 仅示意：单键；复合键需拼元组
+const detail = await graphql(`{
+  VoucherSyncItem(
+    criteriaStr: "sourceVoucherId in (${keys.map(k => `'${k}'`).join(',')})"
+    maxResult: 500
+  ) { id sourceVoucherId targetBookId createdTime }
+}`);
+```
+
+> ⚠️ 键多时不要拼巨型 `in` 列表（有长度与性能风险）；按 `maxResult` 分批查。
 
 #### 8.7 通用api调用 `restapi`
 
@@ -1924,6 +2059,8 @@ qiqi.util.groupBy([6.1, 4.2, 6.3], Math.floor);
 qiqi.util.groupBy(['one', 'two', 'three'], 'length');
 // => { '3': ['one', 'two'], '5': ['three'] }
 ```
+
+> ⚠️ **内存分组，不是数据库分组**：前提是集合**已在内存里**。要在数据库层 `group by` + `having`（分组统计、找重复业务键），用 `graphql()` 的 `AggregateQueryList`，见 §8.6.1。
 
 #### 9.25 `defaultTo(value, defaultValue)`
 

@@ -1,5 +1,6 @@
 <!-- provenance: verbatim slice of 智元平台开发说明文档.md [3255-4995] sha256:2c9d3ff4beeb -->
 <!-- 一次性抽取快照；本仓不含生成器，正文可直接编辑修订。 -->
+<!-- 已在切片之外新增：`qiqi.util.groupBy` 示例下方「内存分组 vs 数据库分组」的区分说明（指向 §8.6.1）。 -->
 
 # Global API `qiqi.*` 完整参考（§7）
 
@@ -218,6 +219,8 @@ globalApi.util.groupBy([6.1, 4.2, 6.3], Math.floor);
 globalApi.util.groupBy(['one', 'two', 'three'], 'length');
 // => { '3': ['one', 'two'], '5': ['three'] }
 ```
+
+> ⚠️ **这是内存分组，不是数据库分组**：前提是数据**已全部取回内存**，十万级数据不可行。要在数据库层做 `group by` / `having`（分组统计、找重复键），用 `graphql()` 里的 `AggregateQueryList`，见 `jsf-backend.md` §8.6.1。
 
 ##### 对象路径访问
 
