@@ -128,7 +128,7 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 | A11 | 「取价控制」类命令参数形态（对象 vs 裸布尔/裸函数）                                                                                 | 🔬 实测                              |
 | A12 | `isCombinedMode`（JSF 邮件）：知识库记载 vs 在线 JSF 文档零命中                                                               | 以实际系统为准                            |
 
-## 高频陷阱（Top；1–24 的完整版见 `references/methodology.md` §4.6，25–29 为技能内补充的实测项）
+## 高频陷阱（Top；1–25 的完整版见 `references/methodology.md` §4.6，26–30 为技能内补充的实测项）
 
 | #  | 陷阱                                                                                                                          |
 | -- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -140,11 +140,12 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 | 22 | **被引用的公共后端脚本没有 `return`**（只写 `function calc(i){...}`）→ 编译/发布**静默通过**，引用方得 `undefined`；忽略返回值则**静默不生效**，取属性则抛 **`TypeError`** |
 | 23 | **`@backend/` 后面写「函数标题」或「记录 ID」而非「脚本名称」** → 无依据                                                                             |
 | 24 | **用了 `@backend/` 引用但行末没加分号** → 官方要求「引用后对代码格式要求更校验」                                                                          |
-| 25 | **只查字段清单就写码 → 漏掉 `JsonObject`（图片）字段**：图片/JSON 类字段**不出现在任何字段清单接口里**，必须另查元数据表，见下节 |
-| 26 | **自定义项有 `name`（长名）与 `apiName`（短别名）两个名字**，写码时不确认用哪个 → 见下节；两个都可用，**推荐统一用短别名** |
-| 27 | **把 `restapi` 的素材样例当成官方契约**：`appName`/`url` 清单官方**从未给出**，8 个已知端点里 5 个在官方文档**零命中**；且样例里混着**租户特定 ID**（`billTypeId`/`taskDefId`/`jsfDefinitionId`）与**占位符**（`[appName]`/`[ObjectType]`），照抄即失败 → 清单见 `[PL-311]`、载荷见 `references/restapi-endpoints.md` |
-| 28 | **异步 `restapi` 当成同步用**：`asyncBatchDo`、`asyncGenArrivalNotice` 类调用**没有**官方进度回查说明；不判 `status`、不等结果就继续下一步 → 见 `[PL-311]`「异步接口的结果回查」+ `references/restapi-endpoints.md` §2 |
-| 29 | **`AggregateQueryList` 照普通查询的习惯用**：① 分组列忘写 `isGroup: true` → 报错（系统/自定义对象两种报错形态完全不同）；② **不写 `maxResult` 会返回全部分组**（实测一次返回 97790 组），不是默认约 10 条 → 见 §8.6.1 |
+| 25 | **直接对明细（子表）对象做 `create`/`update`/`remove` 或 `batchAdd`/`batchUpdate`/`batchDo`** → 平台不允许，且绕过主表统计口径致主子表数据不一致。必须「`update` 主对象 ＋ 子表行 `editFlag`（`add`/`update`/`delete`）」，见 §8.4 禁令 |
+| 26 | **只查字段清单就写码 → 漏掉 `JsonObject`（图片）字段**：图片/JSON 类字段**不出现在任何字段清单接口里**，必须另查元数据表，见下节 |
+| 27 | **自定义项有 `name`（长名）与 `apiName`（短别名）两个名字**，写码时不确认用哪个 → 见下节；两个都可用，**推荐统一用短别名** |
+| 28 | **把 `restapi` 的素材样例当成官方契约**：`appName`/`url` 清单官方**从未给出**，8 个已知端点里 5 个在官方文档**零命中**；且样例里混着**租户特定 ID**（`billTypeId`/`taskDefId`/`jsfDefinitionId`）与**占位符**（`[appName]`/`[ObjectType]`），照抄即失败 → 清单见 `[PL-311]`、载荷见 `references/restapi-endpoints.md` |
+| 29 | **异步 `restapi` 当成同步用**：`asyncBatchDo`、`asyncGenArrivalNotice` 类调用**没有**官方进度回查说明；不判 `status`、不等结果就继续下一步 → 见 `[PL-311]`「异步接口的结果回查」+ `references/restapi-endpoints.md` §2 |
+| 30 | **`AggregateQueryList` 照普通查询的习惯用**：① 分组列忘写 `isGroup: true` → 报错（系统/自定义对象两种报错形态完全不同）；② **不写 `maxResult` 会返回全部分组**（实测一次返回 97790 组），不是默认约 10 条 → 见 §8.6.1 |
 
 ### 自定义项的「两个名字」与 `JsonObject` 字段（📌 租户实测，务必先读）
 
@@ -192,7 +193,7 @@ qiqi query list ObjectField --profile <环境名> `
 | 文档里查不到这个 API           | 可能是 §10.2 B 级缺口，或公开文档外能力                            | `references/risk-control.md` §10.2；`references/sources.md` §11.4 |
 | **`restapi` 调不通 / 不知道该填什么 `appName`、`url`** | 乐享 `[PL-311]` 端点清单（`appName` 未标注者须实测） | `references/restapi-endpoints.md` §2 自查顺序：`isRelease` → 挂载 → `appName` → 权限/白名单 → 参数形态 |
 | **`restapi` 返回 `status:'success'` 但取不到数据** | ⚠️ 返回层级有文档冲突（`data[0]` vs `data.data[0]`） | `references/restapi-endpoints.md` §1.1 + `[PL-311]`「生单映射的返回层级」；先打日志再判 |
-| **字段清单里少了某个字段**（尤其图片） | 查 `ObjectField` 元数据表（`describe fields` 漏 `JsonObject`，见 §高频陷阱 25） | `notes.md` §2.5 |
+| **字段清单里少了某个字段**（尤其图片） | 查 `ObjectField` 元数据表（`describe fields` 漏 `JsonObject`，见 §高频陷阱 26） | `notes.md` §2.5 |
 | 想确认真实编译产物 / 实际上下文注入    | **必须实测**：`qiqi-cli` 只读查询 + 脚本编辑器「调试」态               | 见 `notes.md` §实测路径                                               |
 | **聚合/分组查询报错或结果对不上** | ① 分组列是否都带 `isGroup: true` ② 是否漏写 `maxResult`（会返回全部分组） | `references/jsf-backend.md` §8.6.1；NULL 成组 vs 元组漏行见该节「分组键为 NULL」 |
 

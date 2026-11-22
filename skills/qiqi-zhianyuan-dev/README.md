@@ -12,12 +12,12 @@ qiqi-zhianyuan-dev/
 ├─ SKILL.md                  ← 常驻：路由 + 铁律 + 决策树 + 挂载点 + A级冲突 + 陷阱
 ├─ notes.md                  ← 按需：三方分工、实测路径、已知限制
 ├─ references/               ← 按需：API 契约（9 份切片 + 1 份手写件）
-│  ├─ methodology.md         §0 + §4   开发方法论、决策树、24 陷阱
+│  ├─ methodology.md         §0 + §4   开发方法论、决策树、25 陷阱
 │  ├─ platform-config.md     §1–§3     平台定位、配置模型、迭代
 │  ├─ form-api.md            §5        Form API（表单前端脚本）
 │  ├─ list-api.md            §6        List API（列表前端脚本）
 │  ├─ global-api.md          §7        Global API `qiqi.*`
-│  ├─ jsf-backend.md         §8        JSF 后端函数（含 §8.5.1 @backend/、§8.6.1 聚合查询 group by）
+│  ├─ jsf-backend.md         §8        JSF 后端函数（含 §8.4 明细对象禁令、§8.5.1 @backend/、§8.6.1 聚合查询 group by）
 │  ├─ vpage-builder.md       §9        VPage API 与 qiqi.builder
 │  ├─ risk-control.md        §10       A/B/C 级缺口 + 交付前检查清单
 │  ├─ sources.md             §11       来源与证据溯源

@@ -1,6 +1,6 @@
 <!-- provenance: verbatim slice of 智元平台开发说明文档.md [4996-7842] sha256:b48f042a2e78 -->
 <!-- 一次性抽取快照；本仓不含生成器，正文可直接编辑修订。 -->
-<!-- 已在切片之外新增：§8.5.1（@backend/ 实测）、§8.6.1（聚合查询 AggregateQueryList，2026-11-18 实测校正）。新增段不属上述源文档行区间。 -->
+<!-- 已在切片之外新增：§8.5.1（@backend/ 实测）、§8.6.1（聚合查询 AggregateQueryList，2026-11-18 实测校正）、§8.4「明细（子表）对象禁止直连增删改」（依乐享 [PL-306]，2026-11-22）。新增段不属上述源文档行区间。 -->
 
 # JSF 后端函数完整参考（§8，含 §8.5.1 @backend/ 实测结论、§8.6.1 聚合查询）
 
@@ -960,6 +960,10 @@ update(objectType: string, data: object, asAdmin: boolean, headers: Map<string, 
 ```
 
 > 注意：`update` 成功时 **`data` 为空字符串 `""`**（与 `create` 返回 ID 不同）。
+
+> ⚠️ **明细（子表）对象禁止直连增删改**（切片外新增，依据见下）：`create` / `update` / `remove` 以及 `batchAdd` / `batchUpdate` / `batchDo`，**都不得以明细（子表）对象为 `objectType`**。对明细行的任何增删改，都必须通过**其所属主对象**完成：`update(主对象, { id, <子表字段名>: [ ...行 ] })`，并在行上用 `editFlag` 标记 `add` / `update` / `delete`（批量场景用 `batchUpdate` / `batchAdd` 更新主对象）。⚠️ 直连明细对象会绕过主表统计口径，导致主表与子表数据不一致（主表金额/数量合计与实际明细对不上）。
+> **依据**：乐享 `[PL-306] 功能：后端脚本客开实践参考（API 速查）`（`entry_id 1c8585d6166f4d80a07b9b2fdad6673b`，🔒 客开内部，用户确认 2026-11-13；`[PL-161]` 已补指针）。⚠️ 官方 Backend SDK 与在线 JSF 文档**均未记载**该限制（本节只列函数签名）——**文档没写 ≠ 允许**。
+> **下方示例只带 `id`、未写 `editFlag`**：它演示的是「改已有的行」，按本约束补齐后再用；新增行须不带 `id` 且 `editFlag: 'add'`。
 
 **子表（明细）更新写法**（来自案例文档，`data` 中以子表字段名数组承载明细行，`id` 指定行ID）(来源: docs__case_doc__write_back.md:125-145)：
 
