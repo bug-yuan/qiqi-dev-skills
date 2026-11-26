@@ -95,7 +95,7 @@
 | 来源 | 性质 | 提供的内容 |
 | --- | --- | --- |
 | **客开内部飞书文档《浏览器Gql查询》**（2026-10-20 修订，`node_token` `wikcnoFmM8e9wsqmDQJkMTZHxKc`，所在 wiki 空间「企企智元平台案例」） | 官方客开口径（🔒） | `AggregateQueryList` 根字段、`aggr(expr, isGroup)` 分组写法、级联分组 `a.b.c`、`Entities` / `LayerEntityFields` / `bindVars` 等用法 |
-| **2026-11-18 租户 B 只读实测**（`graphql` 直连，集群 `graphql.cn-northwest-4.77hub.com`） | 租户运行时事实（📌） | `havingStr` 的存在与基本运算符、**不传 `maxResult` 返回全部分组**（实测 97790 组）、`firstResult` 分页、`isGroup` 缺省的两种报错形态、分组键 NULL 单独成组、`isDeleted` 口径、`count(distinct)`、别名不支持中文、BigDecimal 零值 `0E-8`、`entity not found` / `invalid field` 报错形态 |
+| **2026-11-18 租户 B 只读实测**（`graphql` 直连，集群 `<集群域名>`） | 租户运行时事实（📌） | `havingStr` 的存在与基本运算符、**不传 `maxResult` 返回全部分组**（实测 97790 组）、`firstResult` 分页、`isGroup` 缺省的两种报错形态、分组键 NULL 单独成组、`isDeleted` 口径、`count(distinct)`、别名不支持中文、BigDecimal 零值 `0E-8`、`entity not found` / `invalid field` 报错形态 |
 | **2026-11-18 `qiqi query list` / CSV 全量对照** | 租户运行时事实（📌） | 元组 `(a,b) in (select ...)` 遇 NULL 静默漏行（194 → 加 `coalesce` 后 196 行），与子查询被注入 `is_deleted = false` 的行为 |
 
 **对该源文档的三处校正**（§8.6.1 已按实测改写）：

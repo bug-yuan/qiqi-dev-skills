@@ -85,7 +85,7 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 
 | 挂载点                     | 类型             | 入口函数                                                                                                                                                                                                               |
 | ----------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 对象配置 → 前端脚本 → **表单**    | Form API       | `thisApp.formOnLoad`、`formOnInit`、`fieldOnChanged`、`subGridOnChanged`、`subGridRowOnInit`、`subGridRowBeforeCopy`、`subGridRowBeforeDelete`、`formBeforeSave`、`onSave`、`sourceBeforeAppend`、`sourceBillTypeOnSelected` |
+| 对象配置 → 前端脚本 → **表单**    | Form API       | `thisApp.formOnLoad`、`formOnInit`、`fieldOnChanged`、`subGridOnChanged`、`subGridRowOnInit`、`subGridRowBeforeCopy`、`subGridRowBeforeDelete`、`formBeforeSave` / `onBeforeSave`（同一入口点，见 A13）、`onSave`、`sourceBeforeAppend`、`sourceBillTypeOnSelected` |
 | 对象配置 → 前端脚本 → **列表**    | List API       | `thisApp.listOnTableLoaded`、`listOnTableDataChanged`、`listOnSelectedRowsChanged`                                                                                                                                   |
 | 对象配置 → 前端脚本 → **AI 录单** | Form API 扩展    | `thisApp.onAIEntryRecognized`、`onAIEntryFormFilled`                                                                                                                                                                |
 | 对象配置 → **后端脚本**         | JSF            | `function ${funcName}(userContext, objectType, objectId, variables)` ⚠️ **官方模板签名**；编译态实测包装为 `return async function makeBackGeneratFun(params)`，以单 `params` 注入并解构，见 `references/jsf-backend.md` §8.5.1 / §14.2      |
@@ -127,6 +127,7 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 | A10 | `Attachment_SetActionDisabled` 参数名 `disabled` vs `value`                                                     | 🔬 实测                              |
 | A11 | 「取价控制」类命令参数形态（对象 vs 裸布尔/裸函数）                                                                                 | 🔬 实测                              |
 | A12 | `isCombinedMode`（JSF 邮件）：知识库记载 vs 在线 JSF 文档零命中                                                               | 以实际系统为准                            |
+| A13 | **表单「保存前」入口点名字**：入口点表写 `formBeforeSave`，`global-api.md` 编译态表并列 `formBeforeSave` / `formOnBeforeSave`，官方示例页一律写 `thisApp.onBeforeSave` | 用 `thisApp.onBeforeSave`（已有发布生效实例）；同一脚本内只保留一种写法 |
 
 ## 高频陷阱（Top；1–25 的完整版见 `references/methodology.md` §4.6，26–30 为技能内补充的实测项）
 

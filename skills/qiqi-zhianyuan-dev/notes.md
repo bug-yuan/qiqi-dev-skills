@@ -41,7 +41,7 @@
 
 ### 2.1 只读查询脚本定义与挂载
 
-用 `qiqi-cli` 查询（**只读**）。已证实可用的对象（来源：§11.4，租户 A 2026-10-10；末两行为 2026-11-26 金明租户补充）：
+用 `qiqi-cli` 查询（**只读**）。已证实可用的对象（来源：§11.4，租户 A 2026-10-10；末两行为 2026-11-26 生产租户补充）：
 
 | 对象 | 用途 | 实测已见 |
 | --- | --- | --- |
@@ -57,7 +57,7 @@
 
 #### 2.1.1 前端脚本存在 `BusinessRuleScriptlet`（程序段定义）📌
 
-> **2026-11-26 金明租户实测。** 这条是「前端脚本到底存在哪张表」的答案 —— 不知道会逐个猜表名，白烧几十次调用。
+> **2026-11-26 生产租户实测。** 这条是「前端脚本到底存在哪张表」的答案 —— 不知道会逐个猜表名，白烧几十次调用。
 
 **先纠正一个高频误判**：`JsfDefinition` 只有**后端**脚本。若某租户里 `JsfDefinition` 全为 `jsfTypeId=JsfType.backend`，**不代表「没有前端脚本」**，前端脚本在另一张表。
 
@@ -84,7 +84,7 @@ qiqi query list BusinessRuleScriptlet --profile <环境名> `
 ```
 
 - 输出是 `77hub.large-output` 时，`path` 指向完整 JSON，`rows[].bodyContent` 即脚本源码。
-- `name` 是脚本在界面上显示的名字（如「获得假期类型对应可用值」），**不是**函数名。
+- `name` 是脚本在界面上显示的名字（中文，如「获得选项可用值」），**不是**函数名。
 - 一次 `--where objectType eq <对象>` 就能把该对象全部前端脚本 + 发布状态拿到，**不要按表名逐个试**（`Script`/`FeScript`/`ClientApiScript`/`JavascriptDefinition`/`UiScript`/`ScriptDefinition` 均为空）。
 
 ### 2.2 脚本编辑器「调试」态（权重最高的证据）
@@ -203,11 +203,11 @@ qiqi query list ObjectField --profile <环境名> `
 
 | 写法 | 结果 |
 | --- | --- |
-| `--where objectType eq CsQingJiaDan` | ✅ |
+| `--where objectType eq <ObjectType>` | ✅ |
 | `--where name contains 请假` | ✅ 中文值裸写即可 |
 | `--where name eq 请假单` | ✅ |
 | `--where name eq "New Showcode \| 新增项目编号"` | ✅ **值含空格时用引号包住值本身**（PowerShell 里仍是一个参数） |
-| `--where "objectType eq 'CsQingJiaDan'"` | ❌ `must contain between 2 and 102 tokens`（整串被当成 **1 个** token） |
+| `--where "objectType eq '<ObjectType>'"` | ❌ `must contain between 2 and 102 tokens`（整串被当成 **1 个** token） |
 | `--where "name eq 'NewLeaveCalculation'"` | ❌ 同上 |
 | `--where name eq "'请假单'"` | ❌ 值里带引号 → `QUERY_EXECUTION_FAILED`（引号被当作值的一部分） |
 | `--where name eq New Showcode \| 新增项目编号`（值裸写且含空格） | ❌ `操作符 eq 需要 1 个值`（空格把值拆成多个 token） |

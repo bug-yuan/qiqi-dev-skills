@@ -30,7 +30,7 @@
 | A10 | **`Attachment_SetActionDisabled` 参数名** | 参数表 `disabled` vs 示例 `value` | 🔬 实测 |
 | A11 | **「取价控制」类命令参数形态** | 参数表为对象 vs 示例传裸布尔/裸函数 | 🔬 实测 |
 | A12 | **`isCombinedMode`（JSF 邮件）** | 知识库 2025-10-13 明确记载；**在线 JSF 文档全文检索零命中**（含 `combinedMode`、`合并模式`），`emailTo` 的 `data` 只有 13 个已文档化字段 | 🔬 **知识库说存在，文档未列**。以实际系统为准 |
-| A13 | **表单「保存前」入口点名字** | 入口点表（配套的 `form-api.md` §5.2）写 `formBeforeSave`，`global-api.md` 的编译态位置表并列 `formBeforeSave` / `formOnBeforeSave`，而**官方示例页清一色写 `thisApp.onBeforeSave`**；`onBeforeSave` 原不在入口点表内 | 📌 **实测以 `thisApp.onBeforeSave` 为准**（2026-11-26 金明租户：`isRelease=true` 的「保存前校验假期余量」脚本即写作 `thisApp.onBeforeSave = async (ctx) => {...}`，已发布生效）。同一脚本内两种写法只保留一个；`ctx.getEventArgs().cancel()` 在该入口点可阻断保存 |
+| A13 | **表单「保存前」入口点名字** | 入口点表（配套的 `form-api.md` §5.2）写 `formBeforeSave`，`global-api.md` 的编译态位置表并列 `formBeforeSave` / `formOnBeforeSave`，而**官方示例页清一色写 `thisApp.onBeforeSave`**；`onBeforeSave` 原不在入口点表内 | 📌 **实测以 `thisApp.onBeforeSave` 为准**（2026-11-26 生产租户：`isRelease=true` 的一条校验脚本即写作 `thisApp.onBeforeSave = async (ctx) => {...}`，已发布生效）。同一脚本内两种写法只保留一个；`ctx.getEventArgs().cancel()` 在该入口点可阻断保存 |
 
 ### 10.2 B 级：文档缺口（官方未说明，禁止臆造）
 

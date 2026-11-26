@@ -5,7 +5,7 @@
 # Form API 完整参考（表单前端脚本，§5）
 
 > **原始出处**：`智元平台开发说明文档.md` 第 748–1943 行（全文共 10829 行）。
-> **内容为逐字副本，未作改写。** 引用其中任何契约前，请遵守文中的证据等级标注（⚠️ 文档矛盾 / 🕳️ 文档缺口 / 🔬 待实测 / 📌 租户实测 / 🔒 客开内部文档）。
+> **官方切片为逐字副本，未作改写**；切片之外新增的 📌 实测段落已脱敏（客户名与租户自定义对象/字段/脚本名换为占位）。引用其中任何契约前，请遵守文中的证据等级标注（⚠️ 文档矛盾 / 🕳️ 文档缺口 / 🔬 待实测 / 📌 租户实测 / 🔒 客开内部文档）。
 > 定位与排查入口见技能根目录 `SKILL.md`；产品定义请走 `qiqi-product-knowledge`（乐享）。
 
 ---
@@ -45,15 +45,15 @@ thisApp.formOnLoad = async (ctx) => {
 证据：
 
 - 编译产物形态（`list-api.md` §2.2）：`const script0 = {}; (function(thisApp){...})(script0);`，且每个已发布脚本在产物里各自编号（`/* AddOrUpdate */` 注释分隔）。见 `list-api.md` §1.4「一个列表对象下可以编写多个脚本……所有已发布脚本的入口点会被合并到同一个编译产物中执行」。
-- 📌 **租户实测（2026-11-26 金明，17 条已发布前端脚本逐个解析 `thisApp.xxx =`）** —— **同一对象、同一入口点被多条已发布脚本同时定义**的实例确实存在：
+- 📌 **租户实测（2026-11-26 生产租户，17 条已发布前端脚本逐个解析 `thisApp.xxx =`）** —— **同一对象、同一入口点被多条已发布脚本同时定义**的实例确实存在：
 
   | 对象 | 入口点 | 同时定义它的已发布脚本 |
   | --- | --- | --- |
   | `Project` | `formOnLoad` | 项目名称不能含中文 / 项目编码自动生成 / 新增按项目分类带出服务范围（**3 条**） |
   | `Project` | `fieldOnChanged` | 项目名称不能含中文 / 新增按项目分类带出服务范围（2 条） |
-  | `CsJiaBanShenQingDan` | `formOnLoad` | 申请人为当前用户 / 计算时长 |
-  | `CsYuSuanBianGeng` | `formOnLoad` | 根据选择的预算单带出表头和表体2 / 查看状态处理字段 |
-  | `CsQingJiaDan` | `fieldOnChanged` | 获得假期类型对应可用值（另一条 `保存前校验假期余量` 走 `onBeforeSave`，两入口点并存） |
+  | `<自定义单据A>` | `formOnLoad` | 申请人为当前用户 / 计算时长 |
+  | `<自定义单据B>` | `formOnLoad` | 根据选择的来源单带出表头和表体 / 查看状态处理字段 |
+  | `<自定义单据C>` | `fieldOnChanged` | 获得选项集对应可用值（另一条校验类脚本走 `onBeforeSave`，两入口点并存） |
 
   若「后发布覆盖先发布」，上述对象的 `formOnLoad` 只会剩最后一条 —— 现实中三条都在跑。
 
@@ -79,7 +79,7 @@ thisApp.formOnLoad = async (ctx) => {
 | `onAIEntryRecognized` | AI 录单**识别后、填充前** | — | 修正 `currentCtx.data` |
 | `onAIEntryFormFilled` | AI 录单**填充后** | — | 读表单 |
 
-> 📌 **补充（2026-11-26 金明租户实测）**：官方示例页清一色写 **`thisApp.onBeforeSave`** 而不是 `formBeforeSave`，且**已在生产租户正常运行**（「保存前校验假期余量」脚本）。本表原本只列 `formBeforeSave`，实为同一入口点的两种写法（详见 §10.1 A13）。**写新脚本用 `thisApp.onBeforeSave`**，`ctx.getEventArgs().cancel()` 可阻断保存。
+> 📌 **补充（2026-11-26 生产租户实测）**：官方示例页清一色写 **`thisApp.onBeforeSave`** 而不是 `formBeforeSave`，且**已在生产租户正常运行**（一条已发布的保存前校验脚本）。本表原本只列 `formBeforeSave`，实为同一入口点的两种写法（详见 §10.1 A13）。**写新脚本用 `thisApp.onBeforeSave`**，`ctx.getEventArgs().cancel()` 可阻断保存。
 
 **官方入口点原型**（来源: `summary__started.md`）：
 
@@ -157,19 +157,19 @@ field.required = true;
 
 #### 5.5.1 选项（枚举）字段的读写 📌
 
-> 官方 API 文档**没有专节讲选项字段**（🕳️ 文档缺口）。以下为客开口径 + 租户实测（2026-11-26 金明）。
+> 官方 API 文档**没有专节讲选项字段**（🕳️ 文档缺口）。以下为客开口径 + 租户实测（2026-11-26 生产租户）。
 
-**选项字段是「平台枚举/选项集」字段**（`ObjectField.type` 为文本/枚举、`enumType` 指向选项集，如 `CsQingJiaShiDuan`）。它与「引用字段」是两类东西，**不要混用写法**：
+**选项字段是「平台枚举/选项集」字段**（`ObjectField.type` 为文本/枚举、`enumType` 指向选项集，如 `<选项集编码>`）。它与「引用字段」是两类东西，**不要混用写法**：
 
 | 字段类型 | 写入方式 | 值形态 |
 | --- | --- | --- |
-| **选项（枚举）字段** | `field.value = '<选项集编码>.<选项值编码>'` | 编码字符串，如 `'CsQingJiaShiDuan.001'`、`'BillStatus.effective'` |
+| **选项（枚举）字段** | `field.value = '<选项集编码>.<选项值编码>'` | 编码字符串，如 `'<选项集编码>.001'`、`'BillStatus.effective'` |
 | 引用（参照/关联）字段 | `field.selectUnique({...})` / `field.selectOne({...})` | 见 §5.5 与下文示例 |
 
 - **写**用「`API名称.选项值编码`」字符串，**不要**用显示名（「上午」），也不要传 `{id:...}` 嵌套对象（平台不支持，见 `[PL-161]` 脚本书写规范第 4 条）。
 - 🔬 **读**的返回形态**官方无记载、本技能也未实测**：`form.getField('csXxx').value` 有可能是裸编码字符串，也有可能是对象（带 `value`/`id`/`title`）。**首次接入某选项字段时，先在调试态 `console.log` 打印一次真实值再定稿**；若要一次写对，按「字符串 / `{value}` / `{id}` / `{title}`」四形态兜底（这是零成本防御，不是已知结论）。
-- 选项集的取值清单用 CLI 查：`qiqi query values '<ObjectType>.<apiName>' --profile <环境名>`（返回 `label` + `value`，`value` 即选项值编码，形如 `CsQingJiaShiDuan.001`）。
-- 选项字段的筛选/查询同样用编码字符串（`criteriaStr: "csXxx='CsQingJiaShiDuan.001'"`）。
+- 选项集的取值清单用 CLI 查：`qiqi query values '<ObjectType>.<apiName>' --profile <环境名>`（返回 `label` + `value`，`value` 即选项值编码，形如 `<选项集编码>.001`）。
+- 选项字段的筛选/查询同样用编码字符串（`criteriaStr: "csXxx='<选项集编码>.001'"`）。
 
 ### 5.6 Query Data —— 在脚本里查数据
 

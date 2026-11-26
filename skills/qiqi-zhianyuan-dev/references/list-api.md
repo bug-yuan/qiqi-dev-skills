@@ -5,7 +5,7 @@
 # List API 完整参考（列表前端脚本，§6）
 
 > **原始出处**：`智元平台开发说明文档.md` 第 1944–3254 行（全文共 10829 行）。
-> **内容为逐字副本，未作改写。** 引用其中任何契约前，请遵守文中的证据等级标注（⚠️ 文档矛盾 / 🕳️ 文档缺口 / 🔬 待实测 / 📌 租户实测 / 🔒 客开内部文档）。
+> **官方切片为逐字副本，未作改写**；切片之外新增的 📌 实测段落已脱敏（客户名与租户自定义对象/字段/脚本名换为占位）。引用其中任何契约前，请遵守文中的证据等级标注（⚠️ 文档矛盾 / 🕳️ 文档缺口 / 🔬 待实测 / 📌 租户实测 / 🔒 客开内部文档）。
 > 定位与排查入口见技能根目录 `SKILL.md`；产品定义请走 `qiqi-product-knowledge`（乐享）。
 
 ---
@@ -253,9 +253,9 @@ return {
 const batchUpdate = async (ids, userId) => {
   try {
     qiqi.ui.spinner.show()
-    await qiqi.jsf.call('ReimburseApperoveUser', ids.map(id => ({
+    await qiqi.jsf.call('BackendScriptA', ids.map(id => ({
       id,
-      csBaoXiaoDanDaiShenPiRen: userId,
+      csFieldA: userId,
       editFlag: 'update',
     })))
   } finally {
@@ -297,10 +297,10 @@ var batchUpdate = /*#__PURE__*/function () {
           _context2.prev = 0;
           qiqi.ui.spinner.show();
           _context2.next = 4;
-          return qiqi.jsf.call('ReimburseApperoveUser', ids.map(function (id) {
+          return qiqi.jsf.call('BackendScriptA', ids.map(function (id) {
             return {
               id: id,
-              csBaoXiaoDanDaiShenPiRen: userId,
+              csFieldA: userId,
               editFlag: 'update'
             };
           }));
