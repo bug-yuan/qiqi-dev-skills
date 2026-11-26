@@ -41,17 +41,51 @@
 
 ### 2.1 只读查询脚本定义与挂载
 
-用 `qiqi-cli` 查询（**只读**）。已证实可用的对象（来源：§11.4，租户 A 2026-10-10）：
+用 `qiqi-cli` 查询（**只读**）。已证实可用的对象（来源：§11.4，租户 A 2026-10-10；末两行为 2026-11-26 金明租户补充）：
 
 | 对象 | 用途 | 实测已见 |
 | --- | --- | --- |
-| `JsfDefinition` | 脚本定义与**正文** | 49 条；`content` 含 `import ... from '@backend/...'` |
+| `JsfDefinition` | **后端脚本**定义与正文 | 49 条；`content` 含 `import ... from '@backend/...'` |
 | `JsfDefinition.jsfScenarioTypeId` | 场景枚举 | `workflow`（工作流触发）/ `schedule`（定时调度）/ `frontend`（前端调用）/ `preDo`（预审规则） |
 | `JsfDefinition.jsfTypeId` | 类型枚举 | `front`（前端函数）/ `backend`（后端函数） |
 | `JsfDefinition.isRelease` | 发布状态 | `true` = 已发布 |
 | `JsfProcessRegister` | 挂载注册 | 38 条；含业务对象、触发时机（如 `ProcVarInjectTime.AS` 提交后）、出错处理（如 `JsfErrorHandling.rollback`） |
+| `BusinessRuleScriptlet` | **前端脚本（表单/列表）正文** | 📌 见 §2.1.1 |
+| `BusinessRuleScriptlet.isRelease` | 前端脚本发布状态 | `true` = 已发布；`false` = 存了但**不生效** |
 
 **排查用法**：脚本"不生效"时，先查 `isRelease` 是否为 `true`，再查 `JsfProcessRegister` 挂载是否存在、触发时机是否正确 —— 这比翻文档快且确定。
+
+#### 2.1.1 前端脚本存在 `BusinessRuleScriptlet`（程序段定义）📌
+
+> **2026-11-26 金明租户实测。** 这条是「前端脚本到底存在哪张表」的答案 —— 不知道会逐个猜表名，白烧几十次调用。
+
+**先纠正一个高频误判**：`JsfDefinition` 只有**后端**脚本。若某租户里 `JsfDefinition` 全为 `jsfTypeId=JsfType.backend`，**不代表「没有前端脚本」**，前端脚本在另一张表。
+
+| 项 | 值 |
+| --- | --- |
+| 承载对象 | `BusinessRuleScriptlet`（界面名「程序段定义」） |
+| 正文 | `bodyContent`（与 `JsfDefinition.content` 不同名字段） |
+| 归属对象 | `objectType`（可直接 `--where objectType eq <ObjectType>` 过滤） |
+| 发布状态 | `isRelease` |
+| 加载时机 | `injectionTimeId`，实测值为枚举全名 `ScriptInjectionTime.addOrEdit`（新增或编辑）；另有查看态等取值 |
+| 规则类型 | `typeId`，前端脚本为 `RuleType.scriptlet` |
+| 作用域/层次 | `scopeId` 实测 `RuleScope.allForms`；`layerId` 实测 `RuleLayer.entity`（表单） |
+| 是否客开自带 | `isSystem`、`isInitData` —— **两者皆 `false` = 租户客开写入，不是插件预置数据**（判断「能不能直接改」用这一组） |
+
+```powershell
+# ① 列某对象的前端脚本（先看清单与发布状态，不要先拉正文）
+qiqi query list BusinessRuleScriptlet --profile <环境名> `
+  --fields '["id","name","isRelease","injectionTimeId","scopeId","layerId"]' `
+  --where objectType eq <ObjectType> --format json
+
+# ② 取正文（bodyContent 通常上千字符，必然落 large-output 文件，按返回的 path 读）
+qiqi query list BusinessRuleScriptlet --profile <环境名> `
+  --fields '["id","name","bodyContent"]' --where objectType eq <ObjectType> --format json
+```
+
+- 输出是 `77hub.large-output` 时，`path` 指向完整 JSON，`rows[].bodyContent` 即脚本源码。
+- `name` 是脚本在界面上显示的名字（如「获得假期类型对应可用值」），**不是**函数名。
+- 一次 `--where objectType eq <对象>` 就能把该对象全部前端脚本 + 发布状态拿到，**不要按表名逐个试**（`Script`/`FeScript`/`ClientApiScript`/`JavascriptDefinition`/`UiScript`/`ScriptDefinition` 均为空）。
 
 ### 2.2 脚本编辑器「调试」态（权重最高的证据）
 
@@ -135,7 +169,7 @@ Invoke-WebRequest -Uri 'http://<集群域名>/graphql' -Method Post -ContentType
 ```powershell
 qiqi query list ObjectField --profile <环境名> `
   --fields '["name","apiName","title","type","bizType","isEditable"]' `
-  --where objectType eq '<ObjectType>'
+  --where objectType eq <ObjectType>
 # 只筛图片：再加 --where bizType eq img
 ```
 
@@ -160,6 +194,35 @@ qiqi query list ObjectField --profile <环境名> `
 #### 2.5.3 一句话自查
 
 > **写完脚本，把 `FIELD_MAP` 里的每个字段名回查一次 `ObjectField` 元数据表** —— 能确认三件事：字段存在、`name`/`apiName` 对得上、有没有因类型特殊（如 `JsonObject`）而被字段清单接口漏掉。
+
+---
+
+### 2.6 `qiqi query list --where` 的正确写法（📌 2026-11-26 实测）
+
+**`--where` 吃三个独立参数：字段 / 运算符 / 值。** 关键是**不要给整段条件加引号**（加引号会把三段压成一个 token）；**只给「值」加引号是合法的**（值含空格时必须这么做）。
+
+| 写法 | 结果 |
+| --- | --- |
+| `--where objectType eq CsQingJiaDan` | ✅ |
+| `--where name contains 请假` | ✅ 中文值裸写即可 |
+| `--where name eq 请假单` | ✅ |
+| `--where name eq "New Showcode \| 新增项目编号"` | ✅ **值含空格时用引号包住值本身**（PowerShell 里仍是一个参数） |
+| `--where "objectType eq 'CsQingJiaDan'"` | ❌ `must contain between 2 and 102 tokens`（整串被当成 **1 个** token） |
+| `--where "name eq 'NewLeaveCalculation'"` | ❌ 同上 |
+| `--where name eq "'请假单'"` | ❌ 值里带引号 → `QUERY_EXECUTION_FAILED`（引号被当作值的一部分） |
+| `--where name eq New Showcode \| 新增项目编号`（值裸写且含空格） | ❌ `操作符 eq 需要 1 个值`（空格把值拆成多个 token） |
+
+- **一句话记法**：`--where` 后面**不整体加引号**；**只有值本身需要**（含空格/特殊字符）时才用引号包住值。
+- 需要 OR / NOT / 嵌套 / 跨字段组合 → 改用 `--input <path|->` 传结构化 JSON：
+
+  ```powershell
+  '{"fields":["id","name"],"where":{"name":{"contains":"请假"}},"limit":5}' |
+    Out-File -Encoding utf8 "$env:TEMP\q.json"
+  qiqi query list <ObjectType> --profile <环境名> --input "$env:TEMP\q.json" --format json
+  ```
+
+- `--input` 不得与 `--fields` / `--where` / `--limit` 等混用，`<ObjectType>` 仍是位置参数（详见 `qiqi-cli` 技能的 `references/list-query.md`）。
+- 字段不存在会报 `QUERY_DSL_FIELD_UNAVAILABLE`（`path` 指出第几个字段），关系字段（`a.b.title`）多数不可查 → 先查 `ObjectField` 确认字段名再过滤。
 
 ---
 

@@ -166,7 +166,12 @@ await restapi('identity', 'get', '/EpayOpeningBank/searchBanks', {
 ## 2. 自查与回归顺序（拿到新环境时按序做）
 
 1. **确认已发布**：后端脚本 `isRelease = true`，否则 `restapi` 根本不会跑。
-   `qiqi query list JsfDefinition --profile <环境名> --fields '["name","isRelease"]' --where name eq '<脚本名>'`
+
+   ```powershell
+   qiqi query list JsfDefinition --profile <环境名> --fields '["name","isRelease"]' --where name eq <脚本名>
+   ```
+
+   ⚠️ **`--where` 必须给成「字段 运算符 值」三个独立参数，不要给整段条件加引号**；写成 `--where "name eq '<脚本名>'"` 会被当成**一个** token，报 `must contain between 2 and 102 tokens`。值本身含空格时用引号包住值，或改用 `--input`（见 `notes.md` §2.6）。
 2. **先打日志再判**：在脚本里 `console.log(JSON.stringify(res))`，平台会把 `console` 输出收集到返回值的 `logs` 字段（§8 返回值契约）。**不要凭接口名推断返回结构**。
 3. **单条最小样例**：`ids` 只传 1 条、`fromIds` 只传 1 条，先看 `status` 与 `data` 的实际层级（解决返回层级、超时、异步回查三类未闭环项）。
 4. **同步/异步各验一次**：`batchDo` 与 `asyncBatchDo` 分别调，记录返回差异。

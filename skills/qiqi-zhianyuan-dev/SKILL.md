@@ -142,7 +142,7 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 | 24 | **用了 `@backend/` 引用但行末没加分号** → 官方要求「引用后对代码格式要求更校验」                                                                          |
 | 25 | **直接对明细（子表）对象做 `create`/`update`/`remove` 或 `batchAdd`/`batchUpdate`/`batchDo`** → 平台不允许，且绕过主表统计口径致主子表数据不一致。必须「`update` 主对象 ＋ 子表行 `editFlag`（`add`/`update`/`delete`）」，见 §8.4 禁令 |
 | 26 | **只查字段清单就写码 → 漏掉 `JsonObject`（图片）字段**：图片/JSON 类字段**不出现在任何字段清单接口里**，必须另查元数据表，见下节 |
-| 27 | **自定义项有 `name`（长名）与 `apiName`（短别名）两个名字**，写码时不确认用哪个 → 见下节；两个都可用，**推荐统一用短别名** |
+| 27 | **自定义项有 `name`（长名）与 `apiName`（短别名）两个名字**，写码时不确认用哪个 → 见下节；两个都可用，**推荐统一用短别名**。⚠️ **`describe fields` 不给 `apiName`** —— 它返回的键是 `fieldName`（= 长名）+ `title`/`type`/`format`，拿短别名必须查 `ObjectField`；反过来说 `describe fields` 里搜不到某个名字不代表字段不存在 |
 | 28 | **把 `restapi` 的素材样例当成官方契约**：`appName`/`url` 清单官方**从未给出**，8 个已知端点里 5 个在官方文档**零命中**；且样例里混着**租户特定 ID**（`billTypeId`/`taskDefId`/`jsfDefinitionId`）与**占位符**（`[appName]`/`[ObjectType]`），照抄即失败 → 清单见 `[PL-311]`、载荷见 `references/restapi-endpoints.md` |
 | 29 | **异步 `restapi` 当成同步用**：`asyncBatchDo`、`asyncGenArrivalNotice` 类调用**没有**官方进度回查说明；不判 `status`、不等结果就继续下一步 → 见 `[PL-311]`「异步接口的结果回查」+ `references/restapi-endpoints.md` §2 |
 | 30 | **`AggregateQueryList` 照普通查询的习惯用**：① 分组列忘写 `isGroup: true` → 报错（系统/自定义对象两种报错形态完全不同）；② **不写 `maxResult` 会返回全部分组**（实测一次返回 97790 组），不是默认约 10 条 → 见 §8.6.1 |
@@ -163,7 +163,7 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 ```powershell
 qiqi query list ObjectField --profile <环境名> `
   --fields '["name","apiName","title","type","bizType"]' `
-  --where objectType eq '<ObjectType>'
+  --where objectType eq <ObjectType>   # 三个独立参数，别整体加引号；详见 notes.md §2.6
 # 只看图片字段：--where bizType eq img
 ```
 
